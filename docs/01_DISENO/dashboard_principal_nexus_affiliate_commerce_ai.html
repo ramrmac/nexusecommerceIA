@@ -1,0 +1,866 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard principal — Nexus Affiliate Commerce AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#D2BBFF',
+        'on-primary': '#3F008E',
+        'primary-container': '#7C3AED',
+        'on-primary-container': '#EDE0FF',
+        'secondary': '#4CD7F6',
+        'on-secondary': '#003640',
+        'secondary-container': '#03B5D3',
+        'on-secondary-container': '#00424E',
+        'tertiary': '#FFB784',
+        'on-tertiary': '#4F2500',
+        'tertiary-container': '#A15100',
+        'on-tertiary-container': '#FFE0CD',
+        'success': '#34D399',
+        'on-success': '#022C22',
+        'success-container': '#064E3B',
+        'on-success-container': '#A7F3D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#78350F',
+        'on-warning-container': '#FDE68A',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0F131B',
+        'on-background': '#DFE2EC',
+        'surface': '#0F131B',
+        'surface-dim': '#0A0E15',
+        'surface-bright': '#353941',
+        'surface-container-lowest': '#0A0E15',
+        'surface-container-low': '#181C23',
+        'surface-container': '#1C2027',
+        'surface-container-high': '#262A32',
+        'surface-container-highest': '#31353D',
+        'on-surface': '#DFE2EC',
+        'surface-variant': '#262A32',
+        'on-surface-variant': '#958DA1',
+        'outline': '#737780',
+        'outline-variant': '#2D3038',
+        'inverse-surface': '#DFE2EC',
+        'inverse-on-surface': '#181C23',
+        'inverse-primary': '#630ED4',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400;600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-surface-dim opacity-80 z-40 lg:hidden hidden" aria-hidden="true"></div>
+
+    <!-- Persistent Left Sidebar -->
+    <aside id="app-sidebar" aria-label="Navegación principal" class="fixed inset-y-0 left-0 z-50 w-64 min-h-[1024px] bg-surface-container-lowest border-r border-outline-variant flex flex-col transform -translate-x-full lg:translate-x-0 lg:static lg:flex transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Brand Header -->
+      <div class="h-14 px-gutter-md flex items-center justify-between border-b border-outline-variant shrink-0">
+        <a href="#" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <div class="w-8 h-8 rounded-sm bg-primary-container flex items-center justify-center text-on-primary-container shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 3L4 7.5V16.5L12 21L20 16.5V7.5L12 3Z"></path>
+              <path d="M12 12L20 7.5M12 12V21M12 12L4 7.5"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-surface leading-none">NEXUS</span>
+            <span class="font-label text-label-sm text-on-surface-variant">Affiliate Commerce AI</span>
+          </div>
+        </a>
+        <button id="close-sidebar-btn" type="button" aria-label="Cerrar menú lateral" class="lg:hidden p-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation Groups -->
+      <nav class="flex-1 overflow-y-auto px-gutter-sm py-gutter-md flex flex-col gap-gutter-md">
+        <!-- Workspace -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Workspace</span>
+          <a href="#" aria-current="page" class="flex items-center justify-between px-gutter-sm py-1.5 rounded-sm bg-surface-container-high text-on-surface font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">space_dashboard</span>
+              <span>Overview</span>
+            </span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">timeline</span>
+              <span>Centro de actividad</span>
+            </span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+              <span>Notificaciones</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-5 h-5 px-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">3</span>
+            </span>
+          </a>
+        </div>
+
+        <!-- Inteligencia comercial -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Inteligencia comercial</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">travel_explore</span>
+            <span>Market Intelligence</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">category</span>
+            <span>Investigación de nichos</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">query_stats</span>
+            <span>Competencia</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">lightbulb</span>
+            <span>Oportunidades</span>
+          </a>
+        </div>
+
+        <!-- Afiliados y productos -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Afiliados y productos</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">manage_search</span>
+            <span>Product Discovery</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+            <span>Catálogo</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">hub</span>
+            <span>Redes de afiliados</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">fact_check</span>
+            <span>Evaluación de productos</span>
+          </a>
+        </div>
+
+        <!-- Ventas y marketing -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Ventas y marketing</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">view_kanban</span>
+            <span>Sales Pipeline</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">campaign</span>
+            <span>Campañas</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">web</span>
+            <span>Landing Pages</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">filter_alt</span>
+            <span>Embudos de conversión</span>
+          </a>
+        </div>
+
+        <!-- Automatización -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Automatización</span>
+          <a href="#" class="flex items-center justify-between px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">smart_toy</span>
+              <span>AI Agents</span>
+            </span>
+            <span class="w-2 h-2 rounded-full bg-success" aria-label="Activos"></span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_tree</span>
+            <span>Workflows</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bolt</span>
+            <span>Automatizaciones</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+            <span>Tareas programadas</span>
+          </a>
+        </div>
+
+        <!-- Atención al cliente -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Atención al cliente</span>
+          <a href="#" class="flex items-center justify-between px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">forum</span>
+              <span>Conversations</span>
+            </span>
+            <span class="font-mono text-label-sm text-secondary tabular-nums">46</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">support_agent</span>
+            <span>Chatbots</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat</span>
+            <span>WhatsApp</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">contacts</span>
+            <span>Contactos y prospectos</span>
+          </a>
+        </div>
+
+        <!-- Pagos -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Pagos</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">qr_code_2</span>
+            <span>Pey / CoDi</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+            <span>Transacciones</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">webhook</span>
+            <span>Webhooks</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">balance</span>
+            <span>Conciliación</span>
+          </a>
+        </div>
+
+        <!-- Inteligencia y reportes -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Inteligencia y reportes</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">analytics</span>
+            <span>Analytics</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">conversion_path</span>
+            <span>Conversiones</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">speed</span>
+            <span>Rendimiento</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">description</span>
+            <span>Informes</span>
+          </a>
+        </div>
+
+        <!-- Administración -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-on-surface-variant uppercase">Administración</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">extension</span>
+            <span>Integraciones</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">group</span>
+            <span>Usuarios y permisos</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+            <span>Configuración</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">policy</span>
+            <span>Auditoría</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Sticky Topbar -->
+      <header class="sticky top-0 z-30 h-14 bg-surface-container-lowest border-b border-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-1 max-w-xl">
+          <button id="open-sidebar-btn" type="button" aria-label="Abrir menú lateral" class="lg:hidden p-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+          <div class="relative flex-1">
+            <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" aria-label="Búsqueda global" placeholder="Buscar nichos, productos, prospectos o transacciones..." class="w-full pl-9 pr-12 py-1.5 rounded-sm bg-surface-container-low border border-outline-variant text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-container-high border border-outline-variant font-mono text-label-sm text-on-surface-variant absolute right-2 top-1/2 -translate-y-1/2">⌘K</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <!-- Demo Data Badge -->
+          <span class="hidden md:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">science</span>
+            <span>Datos de demostración</span>
+          </span>
+
+          <!-- Notification Button -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notificaciones del sistema (3 pendientes)" class="relative inline-flex items-center justify-center w-9 h-9 rounded-sm bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- User Profile -->
+          <div class="flex items-center gap-gutter-sm pl-gutter-sm border-l border-outline-variant">
+            <div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-sm">ER</div>
+            <div class="hidden sm:flex flex-col">
+              <span class="font-label text-label-lg text-on-surface leading-none">Elena Ríos</span>
+              <span class="font-label text-label-sm text-on-surface-variant">Ops Lead</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Main Content -->
+      <main class="flex-1 p-gutter-md lg:p-gutter-lg flex flex-col gap-section max-w-[1440px] w-full mx-auto">
+
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface text-balance">Centro de operaciones comerciales</h1>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty">
+              Supervisión unificada de ventas confirmadas, comisiones de afiliados, agentes de IA y automatización comercial.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <select aria-label="Rango de fechas" class="px-gutter-md py-gutter-sm rounded-sm bg-surface-container-low border border-outline-variant font-label text-label-lg text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+              <option>Últimos 30 días</option>
+              <option>Últimos 7 días</option>
+              <option>Este trimestre</option>
+            </select>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-primary-container text-on-primary-container font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Crear campaña</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Grid (6 core metrics) -->
+        <section aria-label="Indicadores clave de rendimiento" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- KPI 1: Ventas confirmadas -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Ventas confirmadas</h2>
+              <span class="material-symbols-outlined text-title-lg text-success" aria-hidden="true">verified</span>
+            </header>
+            <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">$84,320.00</p>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+12.4%</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">MXN · Demo</span>
+            </div>
+          </article>
+
+          <!-- KPI 2: Comisiones generadas -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Comisiones generadas</h2>
+              <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">payments</span>
+            </header>
+            <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">$18,420.50</p>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+14.2%</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Reportadas · Demo</span>
+            </div>
+          </article>
+
+          <!-- KPI 3: Prospectos capturados -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Prospectos capturados</h2>
+              <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">person_add</span>
+            </header>
+            <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">1,284</p>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+9.8%</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Calificados: 412</span>
+            </div>
+          </article>
+
+          <!-- KPI 4: Conversaciones activas -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Conversaciones activas</h2>
+              <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">forum</span>
+            </header>
+            <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">46</p>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary tabular-nums">34 WA · 12 Web</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">En vivo</span>
+            </div>
+          </article>
+
+          <!-- KPI 5: Conversiones -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Conversiones</h2>
+              <span class="material-symbols-outlined text-title-lg text-success" aria-hidden="true">check_circle</span>
+            </header>
+            <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">142</p>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+18 vs ant.</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">30 días</span>
+            </div>
+          </article>
+
+          <!-- KPI 6: Tasa de conversión -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Tasa de conversión</h2>
+              <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">trending_up</span>
+            </header>
+            <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">11.06%</p>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+1.3 pts</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Meta: 10.0%</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Nexus AI Insights Section -->
+        <section aria-label="Nexus AI Insights" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-8 h-8 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+              </div>
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface">Nexus AI Insights</h2>
+                <p class="font-body text-body-sm text-on-surface-variant">Recomendaciones priorizadas por agentes de análisis · Requieren revisión o acción del operador</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant">Último escaneo: Hoy, 14:40</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+            <!-- Insight 1 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Nicho en alza</span>
+                  <span class="font-mono text-label-sm text-on-surface-variant">Market Agent</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-balance">Facturación CFDI B2B</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">Demanda subió 38% en México con competencia media.</p>
+              </div>
+              <button type="button" class="w-full py-1.5 px-gutter-sm rounded-sm bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Investigar nicho</span>
+              </button>
+            </article>
+
+            <!-- Insight 2 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm">Alto potencial</span>
+                  <span class="font-mono text-label-sm text-on-surface-variant">Affiliate Agent</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-balance">Suite CRM Cloud Pro</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">Comisión reportada de 30% recurrente y baja tasa de reembolso.</p>
+              </div>
+              <button type="button" class="w-full py-1.5 px-gutter-sm rounded-sm bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Evaluar producto</span>
+              </button>
+            </article>
+
+            <!-- Insight 3 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">Rendimiento bajo</span>
+                  <span class="font-mono text-label-sm text-on-surface-variant">Analytics Agent</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-balance">Campaña Gadgets Q4</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">CTR cayó a 0.8% en últimos 4 días; costo por prospecto subió 29%.</p>
+              </div>
+              <button type="button" class="w-full py-1.5 px-gutter-sm rounded-sm bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Revisar campaña</span>
+              </button>
+            </article>
+
+            <!-- Insight 4 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-surface-container-high text-secondary border border-outline-variant font-label text-label-sm">Seguimiento</span>
+                  <span class="font-mono text-label-sm text-on-surface-variant">Sales Agent</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-balance">18 prospectos en pausa</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">Solicitaron cotización hace 24h sin seguimiento asignado.</p>
+              </div>
+              <button type="button" class="w-full py-1.5 px-gutter-sm rounded-sm bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Abrir pipeline</span>
+              </button>
+            </article>
+
+            <!-- Insight 5 -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-error-container text-on-error-container font-label text-label-sm">Atención flujo</span>
+                  <span class="font-mono text-label-sm text-on-surface-variant">Orchestrator</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-balance">Webhook WhatsApp</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">4.2% de reintentos en flujo Post-Cotización por timeout de API.</p>
+              </div>
+              <button type="button" class="w-full py-1.5 px-gutter-sm rounded-sm bg-error-container text-on-error-container font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Inspeccionar flujo</span>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <!-- Operational Split Grid: Campaigns & Top Products (Left) + Activity, Automations & Integrations (Right) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left Column (8 cols) -->
+          <div class="xl:col-span-8 flex flex-col gap-gutter-lg">
+
+            <!-- Rendimiento de campañas -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-md overflow-hidden">
+              <header class="px-gutter-md py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <h2 class="font-headline text-headline-md text-on-surface">Rendimiento de campañas</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">Campañas activas con atribución de prospectos y comisiones reportadas</p>
+                </div>
+                <a href="#" class="font-label text-label-lg text-primary hover:underline">Ver todas</a>
+              </header>
+              <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-outline-variant bg-surface-container">
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase">Campaña</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase">Canal</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase text-right">Prospectos</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase text-right">Conv.</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase text-right">Comisión rep.</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface">Fintech CFDI B2B · Captación</td>
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-on-surface-variant">WhatsApp + Landing</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">418</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">54</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-success tabular-nums">$6,420.00</td>
+                      <td class="py-gutter-sm px-gutter-md">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Activa</span>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface">Suite CRM Cloud · Embudo SaaS</td>
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-on-surface-variant">Chat Web + IA</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">312</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">41</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-success tabular-nums">$5,890.50</td>
+                      <td class="py-gutter-sm px-gutter-md">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Activa</span>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface">Cursos IA Productividad</td>
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-on-surface-variant">WhatsApp Outbound</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">289</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">31</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">$4,120.00</td>
+                      <td class="py-gutter-sm px-gutter-md">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Activa</span>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface">Retargeting Gadgets Q4</td>
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-on-surface-variant">Landing Page</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">265</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">16</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-warning tabular-nums">$1,990.00</td>
+                      <td class="py-gutter-sm px-gutter-md">
+                        <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" class="w-max inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">Bajo CTR</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Productos destacados -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-md overflow-hidden">
+              <header class="px-gutter-md py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <h2 class="font-headline text-headline-md text-on-surface">Productos afiliados destacados</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant">Mayor potencial comercial validado por red de afiliación</p>
+                </div>
+                <a href="#" class="font-label text-label-lg text-primary hover:underline">Explorar catálogo</a>
+              </header>
+              <div class="w-full overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-outline-variant bg-surface-container">
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase">Producto</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase">Red</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase text-right">Precio</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase text-right">Comisión rep.</th>
+                      <th scope="col" class="py-gutter-sm px-gutter-md font-label text-label-sm text-on-surface-variant uppercase text-right">Score IA</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface">Suite CRM Cloud Pro</td>
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-on-surface-variant">PartnerStack</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">$1,490 MXN/mes</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-secondary tabular-nums">30% rec.</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-success tabular-nums">94/100</td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface">Facturador Fiscal CFDI 4.0</td>
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-on-surface-variant">Directo B2B</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">$890 MXN/mes</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-secondary tabular-nums">25% rec.</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-success tabular-nums">91/100</td>
+                    </tr>
+                    <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface">Certificación Automatización IA</td>
+                      <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-on-surface-variant">Hotmart</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-on-surface tabular-nums">$3,200 MXN</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-secondary tabular-nums">45% única</td>
+                      <td class="py-gutter-sm px-gutter-md text-right font-mono text-mono-sm text-primary tabular-nums">86/100</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Right Column (4 cols) -->
+          <div class="xl:col-span-4 flex flex-col gap-gutter-lg">
+
+            <!-- Estado de automatizaciones -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">Estado de automatizaciones</h2>
+                <span class="px-gutter-sm py-0.5 rounded-sm bg-surface-container-high text-secondary font-label text-label-sm">12 activas</span>
+              </header>
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-sm bg-surface-container border border-outline-variant">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span class="font-body text-body-sm text-on-surface">Calificación inicial WhatsApp</span>
+                  </div>
+                  <span class="font-mono text-label-sm text-on-surface-variant tabular-nums">99.4% OK</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-sm bg-surface-container border border-outline-variant">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span class="font-body text-body-sm text-on-surface">Sincronización Leads → CRM</span>
+                  </div>
+                  <span class="font-mono text-label-sm text-on-surface-variant tabular-nums">100% OK</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-sm bg-surface-container border border-outline-variant">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-2 h-2 rounded-full bg-error" aria-hidden="true"></span>
+                    <span class="font-body text-body-sm text-on-surface">Flujo Post-Cotización WA</span>
+                  </div>
+                  <span class="font-mono text-label-sm text-error tabular-nums">4.2% err</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Actividad reciente -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">Actividad reciente</h2>
+                <a href="#" class="font-label text-label-lg text-primary hover:underline">Historial</a>
+              </header>
+              <ol class="flex flex-col gap-gutter-sm">
+                <li class="flex items-start gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+                  <span class="material-symbols-outlined text-title-lg text-success mt-0.5" aria-hidden="true">qr_code_2</span>
+                  <div class="flex-1">
+                    <p class="font-body text-body-sm text-on-surface">Pago CoDi confirmado · <span class="font-mono text-mono-sm">$3,200.00</span></p>
+                    <p class="font-label text-label-sm text-on-surface-variant">Ref. PAY-2026-9941 · Hace 6 min</p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+                  <span class="material-symbols-outlined text-title-lg text-secondary mt-0.5" aria-hidden="true">chat</span>
+                  <div class="flex-1">
+                    <p class="font-body text-body-sm text-on-surface">Chat Agent transfirió prospecto a operador</p>
+                    <p class="font-label text-label-sm text-on-surface-variant">Carlos Méndez · WhatsApp · Hace 14 min</p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+                  <span class="material-symbols-outlined text-title-lg text-primary mt-0.5" aria-hidden="true">travel_explore</span>
+                  <div class="flex-1">
+                    <p class="font-body text-body-sm text-on-surface">Market Agent detectó nuevo nicho B2B</p>
+                    <p class="font-label text-label-sm text-on-surface-variant">Facturación CFDI · Hace 18 min</p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-warning mt-0.5" aria-hidden="true">warning</span>
+                  <div class="flex-1">
+                    <p class="font-body text-body-sm text-on-surface">Timeout en webhook de seguimiento WA</p>
+                    <p class="font-label text-label-sm text-on-surface-variant">Reintento programado · Hace 32 min</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            <!-- Estado de integraciones -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">Estado de integraciones</h2>
+                <span class="font-label text-label-sm text-on-surface-variant">Entorno Demo</span>
+              </header>
+              <ul class="flex flex-col gap-gutter-sm">
+                <li class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-body-sm text-on-surface">WhatsApp Business API</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-success">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span>Conectado</span>
+                  </span>
+                </li>
+                <li class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-body-sm text-on-surface">Pey / CoDi Gateway</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-success">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span>Sandbox activo</span>
+                  </span>
+                </li>
+                <li class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-body-sm text-on-surface">PartnerStack API</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-success">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span>Sincronizado</span>
+                  </span>
+                </li>
+                <li class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-body-sm text-on-surface">Hotmart Webhooks</span>
+                  <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-warning">
+                    <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+                    <span>Latencia alta</span>
+                  </span>
+                </li>
+              </ul>
+            </section>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var openBtn = document.getElementById('open-sidebar-btn');
+      var closeBtn = document.getElementById('close-sidebar-btn');
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+
+      function openMenu() {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      }
+
+      function closeMenu() {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openMenu);
+      if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+      if (backdrop) backdrop.addEventListener('click', closeMenu);
+    })();
+  </script>
+
+
+</body></html>

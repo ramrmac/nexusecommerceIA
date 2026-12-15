@@ -1,6 +1,6 @@
 // Nexus Affiliate Commerce AI - Custom Hooks
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 // ============================================
 // useSidebar - Manejo del sidebar responsive

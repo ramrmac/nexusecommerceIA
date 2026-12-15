@@ -6,11 +6,12 @@ import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { DataTable } from '../components/ui/DataTable';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
-import { EmptyState, SkeletonLoader } from '../components/ui/States';
+import { EmptyState, SkeletonLoader, TableSkeleton } from '../components/ui/States';
 import { LineChartComponent } from '../components/charts';
 import { getMockNicheOpportunities, getMockMarketAnalysis } from '../services/mockData';
 import { formatMoney, formatNumber } from '../utils/formatters';
-import type { NicheOpportunity, MarketAnalysis, MarketKeyword, SeasonalityPoint, CompetitorInsight } from '../types';
+import type { NicheOpportunity, MarketAnalysis, MarketKeyword, CompetitorInsight, ISODateString } from '../types';
+import type { Column } from '../components/ui/DataTable';
 
 export function MarketIntelligence() {
   const [niches, setNiches] = useState<NicheOpportunity[]>([]);
@@ -55,14 +56,14 @@ export function MarketIntelligence() {
 
   const categories = useMemo(() => [...new Set(niches.map(n => n.category))], [niches]);
 
-  const columns = [
-    { key: 'name', header: 'Nicho', render: (v: unknown, row: NicheOpportunity) => (
+  const columns: Column<NicheOpportunity>[] = [
+    { key: 'name', header: 'Nicho', render: (_v: unknown, row: NicheOpportunity) => (
       <div>
         <p className="font-label text-label-md text-on-surface">{row.name}</p>
         <p className="font-body text-body-sm text-on-surface-variant">{row.category}</p>
       </div>
     )},
-    { key: 'estimatedDemand', header: 'Demanda', render: (v: unknown, row: NicheOpportunity) => (
+    { key: 'estimatedDemand', header: 'Demanda', render: (_v: unknown, row: NicheOpportunity) => (
       <div className="flex items-center gap-gutter-sm">
         <div className="w-24 h-2 bg-surface-container rounded-sm overflow-hidden">
           <div className="h-full bg-primary" style={{ width: `${row.estimatedDemand}%` }} />
@@ -70,22 +71,22 @@ export function MarketIntelligence() {
         <span className="font-mono text-mono-sm text-on-surface">{row.estimatedDemand}/100</span>
       </div>
     )},
-    { key: 'competitionLevel', header: 'Competencia', render: (v: unknown, row: NicheOpportunity) => (
+    { key: 'competitionLevel', header: 'Competencia', render: (_v: unknown, row: NicheOpportunity) => (
       <StatusBadge variant="dot" dotColor={row.competitionLevel === 'low' ? 'success' : row.competitionLevel === 'medium' ? 'warning' : 'error'}>
         {row.competitionLevel === 'low' && 'Baja'}{row.competitionLevel === 'medium' && 'Media'}{row.competitionLevel === 'high' && 'Alta'}
       </StatusBadge>
     ), align: 'center' },
-    { key: 'commercialPotential', header: 'Potencial', render: (v: unknown, row: NicheOpportunity) => (
+    { key: 'commercialPotential', header: 'Potencial', render: (_v: unknown, row: NicheOpportunity) => (
       <StatusBadge variant={row.commercialPotential === 'high' ? 'success' : row.commercialPotential === 'medium' ? 'warning' : 'error'}>
         {row.commercialPotential === 'high' && 'Alto'}{row.commercialPotential === 'medium' && 'Medio'}{row.commercialPotential === 'low' && 'Bajo'}
       </StatusBadge>
     ), align: 'center' },
-    { key: 'trend', header: 'Tendencia', render: (v: unknown, row: NicheOpportunity) => (
+    { key: 'trend', header: 'Tendencia', render: (_v: unknown, row: NicheOpportunity) => (
       <span className={clsx('font-label text-label-sm', row.trend === 'rising' ? 'text-success' : row.trend === 'declining' ? 'text-error' : 'text-on-surface-variant')}>
         {row.trend === 'rising' && '↑ Subiendo'}{row.trend === 'declining' && '↓ Bajando'}{row.trend === 'stable' && '→ Estable'}
       </span>
     ), align: 'center' },
-    { key: 'researchStatus', header: 'Investigación', render: (v: unknown, row: NicheOpportunity) => (
+    { key: 'researchStatus', header: 'Investigación', render: (_v: unknown, row: NicheOpportunity) => (
       <StatusBadge variant={
         row.researchStatus === 'completed' ? 'success' :
         row.researchStatus === 'in_progress' ? 'warning' :
@@ -255,8 +256,8 @@ export function MarketIntelligence() {
             <section aria-labelledby="seasonality-title">
               <h3 id="seasonality-title" className="font-headline text-headline-md text-on-surface mb-gutter-md">Estacionalidad</h3>
               <LineChartComponent
-                series={[{ label: 'Índice de demanda', data: analysis.seasonalityChart, color: '#D2BBFF', type: 'estimated' }]}
-                data={analysis.seasonalityChart}
+                series={[{ label: 'Índice de demanda', data: analysis.seasonalityChart.map(s => ({ date: s.month as ISODateString, value: s.index })), color: '#D2BBFF', type: 'estimated' }]}
+                data={analysis.seasonalityChart.map(s => ({ date: s.month as ISODateString, value: s.index }))}
                 height={200}
               />
             </section>

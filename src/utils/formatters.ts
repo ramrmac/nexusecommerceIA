@@ -1,6 +1,6 @@
 // Nexus Affiliate Commerce AI - Formatters
 
-import type { Money, CurrencyCode, ISODateString } from '../types';
+import type { Money, ISODateString } from '../types';
 
 /**
  * Formatea un objeto Money como string de moneda

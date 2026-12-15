@@ -1,0 +1,36 @@
+{
+  "project": "Nexus Affiliate Commerce AI",
+  "nexus_001_completed": true,
+  "date": "2026-12-15",
+  "backend": {
+    "framework": "FastAPI",
+    "python": "3.11",
+    "arranca": true,
+    "health_endpoint": "/health",
+    "db_health": true,
+    "api_prefix": "/api/v1",
+    "modules": [
+      "products",
+      "market",
+      "payments",
+      "users",
+      "health",
+      "auth"
+    ]
+  },
+  "frontend": {
+    "framework": "React + TypeScript + Vite",
+    "port": 5173,
+    "mock_data": "VITE_USE_MOCK_DATA=false",
+    "proxy": "/api -> localhost:8000",
+    "routes": 35
+  },
+  "database": {
+    "type": "SQLite (nexus.db)",
+    "sqlalchemy": "async",
+    "migrations": "Alembic ready"
+  },
+  "stitch_designs": "NO DISPONIBLES - documentados en docs/01_DISENO/STITCH/",
+  "total_files": 23,
+  "git": "inicializado"
+}

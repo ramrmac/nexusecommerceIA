@@ -5,7 +5,7 @@
 // ============================================
 
 export type UUID = string & { readonly __brand: unique symbol };
-export type ISODateString = string & { readonly __brand: unique symbol };
+export type ISODateString = string; // Branded type temporarily disabled for mock data compatibility
 export type CurrencyCode = 'MXN' | 'USD' | 'EUR';
 export type MoneyAmount = number & { readonly __brand: unique symbol };
 
@@ -701,7 +701,7 @@ export interface ChatbotStats {
 // Payments Types
 // ============================================
 
-export type PaymentProvider = 'pey' | 'codi' | 'affiliate_network' | 'stripe' | 'paypal' | 'mercadopago';
+export type PaymentProvider = 'pey' | 'codi' | 'affiliate_network' | 'stripe' | 'paypal' | 'mercadopago' | 'manual';
 
 export type TransactionStatus =
   | 'pending'

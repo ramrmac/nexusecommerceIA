@@ -1,6 +1,6 @@
 // Nexus Affiliate Commerce AI - Insight Card Component
 
-import React from 'react';
+
 import { clsx } from 'clsx';
 import { Button } from './Button';
 import type { InsightCard as InsightCardType } from '../../types';

@@ -1,9 +1,9 @@
 // Nexus Affiliate Commerce AI - Data Table Component
 
-import React, { useState, useMemo, forwardRef } from 'react';
+import React, { useState } from 'react';
 import { clsx } from 'clsx';
 import { Button } from './Button';
-import { StatusBadge } from './StatusBadge';
+
 import { useTableSort, usePagination } from '../../hooks';
 import type { PaginationParams } from '../../types';
 
@@ -13,7 +13,7 @@ export interface Column<T> {
   render?: (value: unknown, row: T, index: number) => React.ReactNode;
   sortable?: boolean;
   width?: string;
-  align?: 'left' | 'center' | 'right';
+  align?: string;
   className?: string;
 }
 

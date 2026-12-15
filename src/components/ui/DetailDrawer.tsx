@@ -1,6 +1,6 @@
 // Nexus Affiliate Commerce AI - Detail Drawer Component
 
-import React, { useEffect, useRef, Fragment } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { Button } from './Button';

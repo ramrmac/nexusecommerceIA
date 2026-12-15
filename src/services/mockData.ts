@@ -19,21 +19,14 @@ import type {
   AffiliateProduct,
   AffiliateNetwork,
   PipelineLead,
-  LeadNote,
-  LeadInteraction,
   PipelineStage,
   Agent,
-  AgentExecutionResult,
   AgentCollaborationEdge,
   Workflow,
   WorkflowNode,
   WorkflowEdge,
-  WorkflowNodeConfig,
-  WorkflowExecution,
-  WorkflowNodeExecution,
   Conversation,
   Message,
-  SuggestedReply,
   Contact,
   Chatbot,
   Transaction,
@@ -44,14 +37,13 @@ import type {
   TimeSeriesData,
   TimeSeriesPoint,
   ConversionFunnel,
-  ConversionFunnelStep,
   PerformanceBreakdown,
-  PerformanceItem,
   ChatbotPerformance,
   Integration,
   User,
   AuditLogEntry,
   Notification,
+  ISODateString,
 } from '../types';
 
 import { formatMoney } from '../utils/formatters';
@@ -63,23 +55,15 @@ import { formatMoney } from '../utils/formatters';
 const DEMO_FLAG = true;
 const NOW = new Date();
 
-function demoDate(daysAgo: number): string {
+
+function demoDate(daysAgo: number): ISODateString {
   const d = new Date(NOW);
   d.setDate(d.getDate() - daysAgo);
-  return d.toISOString();
+  return d.toISOString() as ISODateString;
 }
 
-function randomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
 
-function randomFloat(min: number, max: number, decimals = 2): number {
-  return Number((Math.random() * (max - min) + min).toFixed(decimals));
-}
 
-function pick<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
 
 // ============================================
 // Dashboard Mock Data
@@ -900,8 +884,7 @@ export function getMockAffiliateProducts(): AffiliateProduct[] {
 // ============================================
 
 export function getMockPipelineLeads(): PipelineLead[] {
-  const stages: PipelineStage[] = ['new_leads', 'contacted', 'interested', 'in_purchase_process', 'converted', 'lost'];
-
+  
   return [
     {
       id: 'lead_1',
@@ -2031,7 +2014,7 @@ export function getMockWebhookEvents(): WebhookEvent[] {
     },
     {
       id: 'webhook_5',
-      provider: 'awin',
+      provider: 'manual',
       eventType: 'commission.confirmed',
       payload: { clickId: 'CLICK-2024-009999', commission: 227.88, currency: 'MXN' },
       receivedAt: demoDate(1),
@@ -2156,7 +2139,7 @@ function generateTimeSeries(baseValue: number, days: number, volatility = 0.15):
     date.setDate(date.getDate() - i);
     const change = (Math.random() - 0.5) * 2 * volatility;
     value = Math.max(0, value * (1 + change));
-    data.push({ date: date.toISOString(), value: Math.round(value) });
+    data.push({ date: date.toISOString() as ISODateString, value: Math.round(value) });
   }
   return data;
 }
@@ -2281,7 +2264,7 @@ export function getMockAnalyticsOverview(filters: any): AnalyticsOverview {
       escalatedToHuman: 384,
       averageResolutionTimeMinutes: 4.2,
       satisfactionScore: 87,
-      conversationsByHour: generateTimeSeries(50, 24, 0.4).map((d, i) => ({ date: `${i}:00`, value: d.value })),
+      conversationsByHour: generateTimeSeries(50, 24, 0.4).map((d, i) => ({ date: `${i}:00` as ISODateString, value: d.value })),
       topIntents: [
         { intent: 'product_inquiry', count: 456 },
         { intent: 'price_check', count: 234 },
@@ -2299,7 +2282,7 @@ export function getMockAnalyticsOverview(filters: any): AnalyticsOverview {
       escalatedToHuman: 255,
       averageResolutionTimeMinutes: 6.8,
       satisfactionScore: 82,
-      conversationsByHour: generateTimeSeries(25, 24, 0.3).map((d, i) => ({ date: `${i}:00`, value: d.value })),
+      conversationsByHour: generateTimeSeries(25, 24, 0.3).map((d, i) => ({ date: `${i}:00` as ISODateString, value: d.value })),
       topIntents: [
         { intent: 'order_status', count: 189 },
         { intent: 'return_request', count: 123 },

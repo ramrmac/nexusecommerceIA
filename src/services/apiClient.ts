@@ -1,6 +1,7 @@
 // Nexus Affiliate Commerce AI - API Client
 
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios from 'axios';
+import type { AxiosInstance, AxiosRequestConfig, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { ApiError, PaginationParams, PaginatedResponse } from '../types';
 
 // Configuración de la API

@@ -1,6 +1,5 @@
 // Nexus Affiliate Commerce AI - KPI Card Component
 
-import React from 'react';
 import { clsx } from 'clsx';
 import type { KpiMetric } from '../../types';
 import { formatMoney, getTrendColor, getTrendIcon } from '../../utils/formatters';

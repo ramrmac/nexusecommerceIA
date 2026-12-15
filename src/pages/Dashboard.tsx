@@ -1,17 +1,17 @@
 // Nexus Affiliate Commerce AI - Dashboard Page
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { clsx } from 'clsx';
 import { Button } from '../components/ui/Button';
 import { KpiCard } from '../components/ui/KpiCard';
 import { InsightCard } from '../components/ui/InsightCard';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { DataTable } from '../components/ui/DataTable';
-import { EmptyState, SkeletonLoader } from '../components/ui/States';
-import { LineChartComponent } from '../components/charts';
+import { SkeletonLoader, KpiSkeleton, CardSkeleton } from '../components/ui/States';
+
 import { getMockDashboardSummary, mockDateRanges } from '../services/mockData';
 import { formatMoney, formatRelativeTime } from '../utils/formatters';
-import type { DateRange, KpiMetric, InsightCard as InsightCardType, CampaignPerformanceRow, AffiliateProductRow, AutomationStatus, RecentActivityItem, IntegrationHealth } from '../types';
+import type { DateRange, CampaignPerformanceRow, AffiliateProductRow, AutomationStatus, RecentActivityItem, IntegrationHealth } from '../types';
 
 const DATE_RANGE_LABELS: Record<string, string> = {
   '7d': 'Últimos 7 días',
@@ -149,21 +149,7 @@ export function Dashboard() {
     { key: 'lastSync', header: 'Última sync', render: (v: unknown, row: IntegrationHealth) => formatRelativeTime(row.lastSync), align: 'right' },
   ];
 
-  // Series para gráfica de ingresos
-  const revenueSeries = useMemo(() => [
-    {
-      label: 'Ventas confirmadas',
-      data: kpis.find(k => k.id === 'confirmed_sales') ? [] : [],
-      color: '#34D399',
-      type: 'confirmed' as const,
-    },
-    {
-      label: 'Comisiones reportadas',
-      data: [],
-      color: '#D2BBFF',
-      type: 'reported' as const,
-    },
-  ], [kpis]);
+
 
   return (
     <div className="space-y-gutter-lg">

@@ -1,6 +1,6 @@
 # ÍNDICE MAESTRO DE DOCUMENTACIÓN - NEXUS AFFILIATE COMMERCE AI
 
-**Fecha:** 2024-12-14  
+**Fecha:** 2026-12-15  
 **Versión:** 1.0  
 **Propósito:** Navegación única para toda la documentación del proyecto. Fuente de verdad por tema.
 

@@ -1,12 +1,11 @@
 // Nexus Affiliate Commerce AI - Main Layout
 
-import React, { useState, useEffect } from 'react';
-import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { useSidebar, useKeyboardShortcut } from '../hooks';
-import type { SidebarGroup, SidebarItem } from '../types';
+import type { SidebarGroup } from '../types';
 
 const sidebarGroups: SidebarGroup[] = [
   {
@@ -103,7 +102,6 @@ const sidebarGroups: SidebarGroup[] = [
 export function MainLayout() {
   const { isOpen, isMobile, toggle, close } = useSidebar();
   const location = useLocation();
-  const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
@@ -159,7 +157,6 @@ export function MainLayout() {
                 {group.label}
               </h2>
               {group.items.map((item) => {
-                const isActive = location.pathname === item.route || (item.route !== '/dashboard' && location.pathname.startsWith(item.route + '/'));
                 return (
                   <NavLink
                     key={item.id}

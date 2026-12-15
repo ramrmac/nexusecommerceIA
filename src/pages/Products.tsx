@@ -6,10 +6,11 @@ import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { DataTable } from '../components/ui/DataTable';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
-import { EmptyState, SkeletonLoader } from '../components/ui/States';
+import { CardSkeleton } from '../components/ui/States';
 import { getMockAffiliateProducts, getMockAffiliateNetworks } from '../services/mockData';
-import { formatMoney, formatNumber } from '../utils/formatters';
+import { formatMoney } from '../utils/formatters';
 import type { AffiliateProduct, AffiliateNetwork } from '../types';
+import type { Column } from '../components/ui/DataTable';
 
 export function Products() {
   const [products, setProducts] = useState<AffiliateProduct[]>([]);
@@ -69,24 +70,22 @@ export function Products() {
 
   const isInComparison = (product: AffiliateProduct) => comparisonProducts.some(p => p.id === product.id);
 
-  const columns = [
-    { key: 'name', header: 'Producto', render: (v: unknown, row: AffiliateProduct) => (
+  const columns: Column<AffiliateProduct>[] = [
+    { key: 'name', header: 'Producto', render: (_v: unknown, row: AffiliateProduct) => (
       <div>
         <p className="font-label text-label-md text-on-surface truncate max-w-xs">{row.name}</p>
         <p className="font-body text-body-sm text-on-surface-variant">{row.network.name} · {row.category}</p>
       </div>
     )},
-    { key: 'price', header: 'Precio', render: (v: unknown, row: AffiliateProduct) => formatMoney(row.price), align: 'right' },
-    { key: 'commissionRate', header: 'Comisión', render: (v: unknown, row: AffiliateProduct) => `${row.commissionRate}%`, align: 'right' },
-    { key: 'commissionAmount', header: 'Monto', render: (v: unknown, row: AffiliateProduct) => formatMoney(row.commissionAmount), align: 'right' },
-    { key: 'epc', header: 'EPC', render: (v: unknown, row: AffiliateProduct) => formatMoney(row.epc), align: 'right' },
-    { key: 'conversionRate', header: 'Conv. %', render: (v: unknown, row: AffiliateProduct) => `${row.conversionRate.toFixed(1)}%`, align: 'right' },
-    { key: 'trend', header: 'Tendencia', render: (v: unknown, row: AffiliateProduct) => (
-      <span className={clsx('font-label text-label-sm', row.trend === 'rising' ? 'text-success' : row.trend === 'declining' ? 'text-error' : 'text-on-surface-variant')}>
-        {row.trend === 'rising' && '↑'}{row.trend === 'declining' && '↓'}{row.trend === 'stable' && '→'}
-      </span>
+    { key: 'price', header: 'Precio', render: (_v: unknown, row: AffiliateProduct) => formatMoney(row.price), align: 'right' },
+    { key: 'commissionRate', header: 'Comisión', render: (_v: unknown, row: AffiliateProduct) => `${row.commissionRate}%`, align: 'right' },
+    { key: 'commissionAmount', header: 'Monto', render: (_v: unknown, row: AffiliateProduct) => formatMoney(row.commissionAmount), align: 'right' },
+    { key: 'epc', header: 'EPC', render: (_v: unknown, row: AffiliateProduct) => formatMoney(row.epc), align: 'right' },
+    { key: 'conversionRate', header: 'Conv. %', render: (_v: unknown, row: AffiliateProduct) => `${row.conversionRate.toFixed(1)}%`, align: 'right' },
+    { key: 'trend', header: 'Tendencia', render: (_v: unknown, row: AffiliateProduct) => (
+      <span className={clsx('font-label text-label-sm', row.trend === 'rising' ? 'text-success' : row.trend === 'declining' ? 'text-error' : 'text-on-surface-variant')}>        {row.trend === 'rising' && '↑'}{row.trend === 'declining' && '↓'}{row.trend === 'stable' && '→'}      </span>
     ), align: 'center' },
-    { key: 'actions', header: 'Acciones', render: (v: unknown, row: AffiliateProduct) => (
+    { key: 'actions', header: 'Acciones', render: (_v: unknown, row: AffiliateProduct) => (
       <div className="flex items-center gap-gutter-xs justify-center">
         <button className={clsx('btn-icon p-gutter-xs', isInComparison(row) ? 'bg-primary-container text-on-primary-container' : '')}
           onClick={() => toggleComparison(row)}
