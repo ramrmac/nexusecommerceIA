@@ -28,11 +28,11 @@ import type { TimeSeriesData, TimeSeriesPoint } from '../../types';
 // Nota: recharts v3 tiene sobrecargas de tipo incompletas en el prop `formatter`.
 // Se usa un type assertion controlado basado en el tipo real de recharts,
 // sin desactivar el sistema de tipos global.
-const tooltipFormatter2 = (fn: (value: number, name: string) => string): NonNullable<React.ComponentProps<typeof Tooltip>['formatter']> =>
-  ((value: number, name: string, _payload: TooltipPayloadEntry, _index: number, _data: TooltipPayload) => fn(value, name)) as any;
+const tooltipFormatter2 = (fn: (value: any, name: any) => string): NonNullable<React.ComponentProps<typeof Tooltip>['formatter']> =>
+  ((value: any, name: any, _payload: TooltipPayloadEntry, _index: number, _data: TooltipPayload) => fn(value, name)) as any;
 
-const tooltipFormatter1 = (fn: (value: number) => string): NonNullable<React.ComponentProps<typeof Tooltip>['formatter']> =>
-  ((value: number, _payload: TooltipPayloadEntry, _index: number, _data: TooltipPayload) => fn(value)) as any;
+const tooltipFormatter1 = (fn: (value: any) => string): NonNullable<React.ComponentProps<typeof Tooltip>['formatter']> =>
+  ((value: any, _payload: TooltipPayloadEntry, _index: number, _data: TooltipPayload) => fn(value)) as any;
 
 
 
@@ -174,7 +174,7 @@ export function LineChartComponent({
             <Tooltip
               contentStyle={tooltipStyle}
               labelFormatter={(value) => new Date(value).toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit' })}
-              formatter={tooltipFormatter2((value, name) => `${value.toLocaleString('es-MX')} ${name}`)} 
+              formatter={tooltipFormatter2((value, name) => `${(value ?? 0).toLocaleString('es-MX')} ${name}`)} 
             />
           )}
           {showLegend && (
@@ -291,7 +291,7 @@ export function AreaChartComponent({
             <Tooltip
               contentStyle={tooltipStyle}
               labelFormatter={(value) => new Date(value).toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit' })}
-              formatter={tooltipFormatter2((value, name) => `${value.toLocaleString('es-MX')} ${name}`)} 
+              formatter={tooltipFormatter2((value, name) => `${(value ?? 0).toLocaleString('es-MX')} ${name}`)} 
             />
           )}
           {showLegend && (
@@ -379,7 +379,7 @@ export function BarChartComponent({
             {showTooltip && (
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={tooltipFormatter1((value) => value.toLocaleString('es-MX'))}
+                formatter={tooltipFormatter1((value) => (value ?? 0).toLocaleString('es-MX'))}
               />
             )}
             {data.map((item, index) => (
@@ -424,7 +424,7 @@ export function BarChartComponent({
             {showTooltip && (
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={tooltipFormatter1((value) => value.toLocaleString('es-MX'))}
+                formatter={tooltipFormatter1((value) => (value ?? 0).toLocaleString('es-MX'))}
               />
             )}
             {data.map((item, index) => (
@@ -517,7 +517,7 @@ export function PieChartComponent({
           {showTooltip && (
             <Tooltip
               contentStyle={tooltipStyle}
-              formatter={tooltipFormatter2((value, name) => `${value.toLocaleString('es-MX')} ${labelFormatter ? labelFormatter(value, name) : name}`)} 
+              formatter={tooltipFormatter2((value, name) => `${(value ?? 0).toLocaleString('es-MX')} ${labelFormatter ? labelFormatter(value, name) : name}`)} 
             />
           )}
           {showLegend && (
@@ -689,8 +689,8 @@ export function ComposedChartComponent({
             <Tooltip
               contentStyle={tooltipStyle}
               labelFormatter={(value) => new Date(value).toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit' })}
-              formatter={(value: number, name: string): string =>
-                `${value.toLocaleString('es-MX')} ${name}`}
+              formatter={(value: any, name: any): string =>
+                `${(value ?? 0).toLocaleString('es-MX')} ${name}`} 
             />
           )}
           {showLegend && (

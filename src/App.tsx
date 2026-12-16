@@ -7,6 +7,7 @@ import { Dashboard } from './pages/Dashboard';
 import { MarketIntelligence } from './pages/MarketIntelligence';
 import { Products } from './pages/Products';
 import { Login } from './pages/Login';
+import { Payments } from './pages/Payments';
 
 const hasToken = () => !!localStorage.getItem('nexus_auth_token');
 
@@ -48,7 +49,7 @@ const Pages = {
   Chatbots: () => <PlaceholderPage title="Chatbots" description="Configuración y gestión de chatbots" />,
   WhatsApp: () => <PlaceholderPage title="WhatsApp" description="Integración y gestión de WhatsApp Business" />,
   Contacts: () => <PlaceholderPage title="Contactos y prospectos" description="CRM de contactos y gestión de leads" />,
-  Payments: () => <PlaceholderPage title="Pey / CoDi" description="Supervisión de pagos y conciliación" />,
+  Payments: Payments,
   Transactions: () => <PlaceholderPage title="Transacciones" description="Historial y gestión de transacciones" />,
   Webhooks: () => <PlaceholderPage title="Webhooks" description="Monitor y depuración de webhooks" />,
   Reconciliation: () => <PlaceholderPage title="Conciliación" description="Conciliación bancaria y de afiliados" />,

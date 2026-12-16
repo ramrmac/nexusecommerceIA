@@ -706,7 +706,7 @@ export type PaymentProvider = 'pey' | 'codi' | 'affiliate_network' | 'stripe' | 
 export type TransactionStatus =
   | 'pending'
   | 'processing'
-  | 'completed'
+  | 'confirmed'
   | 'failed'
   | 'cancelled'
   | 'refunded'
@@ -743,6 +743,32 @@ export interface Transaction {
   updatedAt: ISODateString;
   processedAt?: ISODateString;
   isDemo: boolean;
+  isSimulated: boolean;
+}
+
+export interface CobroResponse {
+  id: string;
+  reference: string;
+  external_id?: string;
+  amount: number;
+  currency: string;
+  status: TransactionStatus;
+  payment_method?: string;
+  qr_code_url?: string;
+  qr_code_data?: string;
+  payment_url?: string;
+  expires_at?: string;
+  created_at: string;
+  updated_at: string;
+  isSimulated?: boolean;
+}
+
+export interface CobroListResponse {
+  items: CobroResponse[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
 }
 
 export interface WebhookEvent {

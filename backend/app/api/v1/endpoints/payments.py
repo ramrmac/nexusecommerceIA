@@ -59,6 +59,7 @@ class PaymentRequestResponse(BaseModel):
     expires_at: str | None
     created_at: str
     updated_at: str
+    is_simulated: bool = False
 
     class Config:
         from_attributes = True
@@ -102,6 +103,7 @@ class TransactionResponse(BaseModel):
     provider_metadata: dict
     created_at: str
     updated_at: str
+    is_simulated: bool = False
 
     class Config:
         from_attributes = True
@@ -186,11 +188,13 @@ class MockPeyService:
 
     @staticmethod
     async def get_payment_status(external_id: str) -> dict:
-        """Mock get payment status."""
-        import random
-        statuses = ["pending", "confirmed", "failed", "expired"]
+        """Mock get payment status.
+
+        Devuelve un estado estable ("pending") para evitar que una consulta
+        GET confirme aleatoriamente un pago sin una transacción real de Pey.
+        """
         return {
-            "status": random.choice(statuses),
+            "status": "pending",
             "confirmed_at": None,
             "failure_reason": None,
         }
@@ -273,6 +277,7 @@ async def create_cobro(
         subid=payment_data.subid,
         idempotency_key=payment_data.idempotency_key,
         workspace_id=workspace_id,
+        is_simulated=True,
     )
     db.add(transaction)
     await db.flush()
@@ -311,6 +316,7 @@ async def create_cobro(
         expires_at=transaction.expires_at.isoformat() if transaction.expires_at else None,
         created_at=transaction.created_at.isoformat(),
         updated_at=transaction.updated_at.isoformat(),
+        is_simulated=transaction.is_simulated,
     )
 
 
@@ -390,6 +396,7 @@ async def get_cobro_status(
         provider_metadata=transaction.provider_metadata,
         created_at=transaction.created_at.isoformat(),
         updated_at=transaction.updated_at.isoformat(),
+        is_simulated=transaction.is_simulated,
     )
 
 
@@ -467,6 +474,7 @@ async def list_transactions(
                 provider_metadata=t.provider_metadata,
                 created_at=t.created_at.isoformat(),
                 updated_at=t.updated_at.isoformat(),
+                is_simulated=t.is_simulated,
             )
             for t in transactions
         ],

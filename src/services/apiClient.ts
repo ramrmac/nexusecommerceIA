@@ -208,14 +208,26 @@ export const api = {
 
   // Payments
   payments: {
+    createCobro: (data: {
+      amount: number;
+      currency?: string;
+      payment_method?: string;
+      customer_email?: string;
+      customer_phone?: string;
+      customer_name?: string;
+      expires_in_minutes?: number;
+      idempotency_key?: string;
+    }) =>
+      apiClient.post<import('../types').CobroResponse>(
+        '/payments/cobros',
+        data,
+      ),
+    getCobro: (reference: string) =>
+      apiClient.get<import('../types').CobroResponse>(`/payments/cobros/${reference}`),
     getTransactions: (params?: PaginationParams & { provider?: string; status?: string; origin?: string }) =>
-      apiClient.get<PaginatedResponse<import('../types').Transaction>>('/payments/transactions', { params }),
-    getTransaction: (id: string) => apiClient.get<import('../types').Transaction>(`/payments/transactions/${id}`),
-    getWebhooks: (params?: PaginationParams) => apiClient.get<PaginatedResponse<import('../types').WebhookEvent>>('/payments/webhooks', { params }),
-    reconcile: (transactionId: string, internalRecordId: string, matchType: string) =>
-      apiClient.post<import('../types').ReconciliationRecord>('/payments/reconcile', { transactionId, internalRecordId, matchType }),
-    getConnections: () => apiClient.get<import('../types').PaymentConnection[]>('/payments/connections'),
-    testConnection: (id: string) => apiClient.post<void>(`/payments/connections/${id}/test`, {}),
+      apiClient.get<import('../types').CobroListResponse>('/payments/transactions', { params }),
+    getWebhooks: (params?: PaginationParams) => apiClient.get<import('../types').WebhookEvent[]>('/payments/webhooks', { params }),
+    getReconciliations: (params?: PaginationParams) => apiClient.get<import('../types').ReconciliationRecord[]>('/payments/reconciliations', { params }),
   },
 
   // Analytics
