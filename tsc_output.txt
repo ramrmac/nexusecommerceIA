@@ -1,42 +1,73 @@
-src/components/charts/index.tsx(178,51): error TS2769: No overload matches this call.
-  The last overload gave the following error.
-    Argument of type 'ReactNode' is not assignable to parameter of type 'string | number'.
-      Type 'undefined' is not assignable to type 'string | number'.
-src/components/charts/index.tsx(179,15): error TS2322: Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType> & ((value: ValueType, name: NameType, item: TooltipPayloadEntry, index: number, payload: TooltipPayload) => [...] | ReactNode)'.
-  Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType>'.
-    Types of parameters 'value' and 'value' are incompatible.
-      Type 'ValueType | undefined' is not assignable to type 'number | undefined'.
-        Type 'string' is not assignable to type 'number'.
-src/components/charts/index.tsx(295,51): error TS2769: No overload matches this call.
-  The last overload gave the following error.
-    Argument of type 'ReactNode' is not assignable to parameter of type 'string | number'.
-      Type 'undefined' is not assignable to type 'string | number'.
-src/components/charts/index.tsx(296,15): error TS2322: Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType> & ((value: ValueType, name: NameType, item: TooltipPayloadEntry, index: number, payload: TooltipPayload) => [...] | ReactNode)'.
-  Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType>'.
-    Types of parameters 'value' and 'value' are incompatible.
-      Type 'ValueType | undefined' is not assignable to type 'number | undefined'.
-        Type 'string' is not assignable to type 'number'.
-src/components/charts/index.tsx(384,17): error TS2322: Type '(value: number | undefined, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType> & ((value: ValueType, name: NameType, item: TooltipPayloadEntry, index: number, payload: TooltipPayload) => [...] | ReactNode)'.
-  Type '(value: number | undefined, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType>'.
-    Types of parameters 'value' and 'value' are incompatible.
-      Type 'ValueType | undefined' is not assignable to type 'number | undefined'.
-        Type 'string' is not assignable to type 'number'.
-src/components/charts/index.tsx(429,17): error TS2322: Type '(value: number | undefined, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType> & ((value: ValueType, name: NameType, item: TooltipPayloadEntry, index: number, payload: TooltipPayload) => [...] | ReactNode)'.
-  Type '(value: number | undefined, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType>'.
-    Types of parameters 'value' and 'value' are incompatible.
-      Type 'ValueType | undefined' is not assignable to type 'number | undefined'.
-        Type 'string' is not assignable to type 'number'.
-src/components/charts/index.tsx(522,15): error TS2322: Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType> & ((value: ValueType, name: NameType, item: TooltipPayloadEntry, index: number, payload: TooltipPayload) => [...] | ReactNode)'.
-  Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType>'.
-    Types of parameters 'value' and 'value' are incompatible.
-      Type 'ValueType | undefined' is not assignable to type 'number | undefined'.
-        Type 'string' is not assignable to type 'number'.
-src/components/charts/index.tsx(693,51): error TS2769: No overload matches this call.
-  The last overload gave the following error.
-    Argument of type 'ReactNode' is not assignable to parameter of type 'string | number'.
-      Type 'undefined' is not assignable to type 'string | number'.
-src/components/charts/index.tsx(694,15): error TS2322: Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType> & ((value: ValueType, name: NameType, item: TooltipPayloadEntry, index: number, payload: TooltipPayload) => [...] | ReactNode)'.
-  Type '(value: number | undefined, name: string, _item: TooltipPayloadEntry, _index: number, _payload: TooltipPayload) => string' is not assignable to type 'Formatter<ValueType, NameType>'.
-    Types of parameters 'value' and 'value' are incompatible.
-      Type 'ValueType | undefined' is not assignable to type 'number | undefined'.
-        Type 'string' is not assignable to type 'number'.
+src/services/mockData.ts(1906,9): error TS1005: ',' expected.
+src/services/mockData.ts(1907,17): error TS1005: ',' expected.
+src/services/mockData.ts(1908,15): error TS1005: ',' expected.
+src/services/mockData.ts(1909,13): error TS1005: ',' expected.
+src/services/mockData.ts(1910,13): error TS1005: ',' expected.
+src/services/mockData.ts(1911,13): error TS1005: ',' expected.
+src/services/mockData.ts(1912,16): error TS1005: ',' expected.
+src/services/mockData.ts(1913,18): error TS1005: ',' expected.
+src/services/mockData.ts(1914,25): error TS1005: ',' expected.
+src/services/mockData.ts(1915,27): error TS1005: ',' expected.
+src/services/mockData.ts(1916,16): error TS1005: ',' expected.
+src/services/mockData.ts(1917,18): error TS1005: ',' expected.
+src/services/mockData.ts(1918,21): error TS1005: ',' expected.
+src/services/mockData.ts(1919,15): error TS1005: ',' expected.
+src/services/mockData.ts(1920,20): error TS1005: ',' expected.
+src/services/mockData.ts(1921,27): error TS1005: ',' expected.
+src/services/mockData.ts(1922,16): error TS1005: ',' expected.
+src/services/mockData.ts(1923,16): error TS1005: ',' expected.
+src/services/mockData.ts(1924,13): error TS1005: ',' expected.
+src/services/mockData.ts(1925,5): error TS1137: Expression or comma expected.
+src/services/mockData.ts(1925,6): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(1928,17): error TS1005: ';' expected.
+src/services/mockData.ts(1929,18): error TS1005: ';' expected.
+src/services/mockData.ts(1930,15): error TS1005: ';' expected.
+src/services/mockData.ts(1931,13): error TS1005: ';' expected.
+src/services/mockData.ts(1931,39): error TS1005: ';' expected.
+src/services/mockData.ts(1931,48): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(1933,13): error TS1005: ';' expected.
+src/services/mockData.ts(1934,16): error TS1005: ';' expected.
+src/services/mockData.ts(1935,18): error TS1005: ';' expected.
+src/services/mockData.ts(1936,20): error TS1005: ';' expected.
+src/services/mockData.ts(1937,19): error TS1005: ';' expected.
+src/services/mockData.ts(1938,16): error TS1005: ';' expected.
+src/services/mockData.ts(1939,18): error TS1005: ';' expected.
+src/services/mockData.ts(1940,15): error TS1005: ';' expected.
+src/services/mockData.ts(1940,56): error TS1005: ';' expected.
+src/services/mockData.ts(1940,93): error TS1005: ';' expected.
+src/services/mockData.ts(1940,105): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(1942,27): error TS1005: ';' expected.
+src/services/mockData.ts(1943,16): error TS1005: ';' expected.
+src/services/mockData.ts(1944,16): error TS1005: ';' expected.
+src/services/mockData.ts(1945,13): error TS1005: ';' expected.
+src/services/mockData.ts(1946,5): error TS1109: Expression expected.
+src/services/mockData.ts(1946,6): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(1949,17): error TS1005: ';' expected.
+src/services/mockData.ts(1950,15): error TS1005: ';' expected.
+src/services/mockData.ts(1951,13): error TS1005: ';' expected.
+src/services/mockData.ts(1951,41): error TS1005: ';' expected.
+src/services/mockData.ts(1951,50): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(1953,13): error TS1005: ';' expected.
+src/services/mockData.ts(1954,13): error TS1005: ';' expected.
+src/services/mockData.ts(1955,16): error TS1005: ';' expected.
+src/services/mockData.ts(1956,18): error TS1005: ';' expected.
+src/services/mockData.ts(1957,25): error TS1005: ';' expected.
+src/services/mockData.ts(1958,27): error TS1005: ';' expected.
+src/services/mockData.ts(1959,16): error TS1005: ';' expected.
+src/services/mockData.ts(1960,18): error TS1005: ';' expected.
+src/services/mockData.ts(1961,21): error TS1005: ';' expected.
+src/services/mockData.ts(1962,15): error TS1005: ';' expected.
+src/services/mockData.ts(1962,58): error TS1005: ';' expected.
+src/services/mockData.ts(1962,78): error TS1005: ';' expected.
+src/services/mockData.ts(1962,87): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(1964,27): error TS1005: ';' expected.
+src/services/mockData.ts(1965,19): error TS1005: ';' expected.
+src/services/mockData.ts(1966,19): error TS1005: ';' expected.
+src/services/mockData.ts(1967,16): error TS1005: ';' expected.
+src/services/mockData.ts(1968,16): error TS1005: ';' expected.
+src/services/mockData.ts(1969,18): error TS1005: ';' expected.
+src/services/mockData.ts(1970,13): error TS1005: ';' expected.
+src/services/mockData.ts(1971,5): error TS1109: Expression expected.
+src/services/mockData.ts(1971,6): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(1972,3): error TS1128: Declaration or statement expected.
+src/services/mockData.ts(2026,1): error TS1128: Declaration or statement expected.

@@ -28,7 +28,7 @@ export interface DataTableProps<T> {
   initialSelectedKeys?: string[];
   loading?: boolean;
   emptyMessage?: string;
-  errorMessage?: string;
+  errorMessage?: string | null;
   onRetry?: () => void;
   pagination?: {
     enabled: boolean;

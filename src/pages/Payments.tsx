@@ -24,7 +24,7 @@ export function Payments() {
   const [view, setView] = useState<View>('list');
   const [transactions, setTransactions] = useState<CobroResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [cobroCreado, setCobroCreado] = useState<CobroResponse | null>(null);
