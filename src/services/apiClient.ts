@@ -7,13 +7,16 @@ import type { ApiError, PaginationParams, PaginatedResponse } from '../types';
 // Configuración de la API
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA !== 'false';
+const IS_DEMO_MODE = typeof window !== 'undefined' && localStorage.getItem('nexus_demo_mode') === 'true';
 
 class ApiClient {
   private client: AxiosInstance;
   private mockMode: boolean;
+  private demoMode: boolean;
 
   constructor() {
     this.mockMode = USE_MOCK_DATA;
+    this.demoMode = IS_DEMO_MODE;
     this.client = axios.create({
       baseURL: API_BASE_URL,
       timeout: 30000,
@@ -34,7 +37,7 @@ class ApiClient {
           config.headers.Authorization = `Bearer ${token}`;
         }
         // Agregar header de demo mode
-        if (this.mockMode && config.headers) {
+        if ((this.mockMode || this.demoMode) && config.headers) {
           config.headers['X-Demo-Mode'] = 'true';
         }
         return config;
@@ -92,6 +95,9 @@ class ApiClient {
     if (this.mockMode) {
       throw new Error('Mock mode enabled - use mockData service instead');
     }
+    if (this.demoMode) {
+      throw new Error('Operación no permitida en modo demostración');
+    }
     const response = await this.client.post<T>(url, data, config);
     return response.data;
   }
@@ -99,6 +105,9 @@ class ApiClient {
   async put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
     if (this.mockMode) {
       throw new Error('Mock mode enabled - use mockData service instead');
+    }
+    if (this.demoMode) {
+      throw new Error('Operación no permitida en modo demostración');
     }
     const response = await this.client.put<T>(url, data, config);
     return response.data;
@@ -108,6 +117,9 @@ class ApiClient {
     if (this.mockMode) {
       throw new Error('Mock mode enabled - use mockData service instead');
     }
+    if (this.demoMode) {
+      throw new Error('Operación no permitida en modo demostración');
+    }
     const response = await this.client.patch<T>(url, data, config);
     return response.data;
   }
@@ -115,6 +127,9 @@ class ApiClient {
   async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     if (this.mockMode) {
       throw new Error('Mock mode enabled - use mockData service instead');
+    }
+    if (this.demoMode) {
+      throw new Error('Operación no permitida en modo demostración');
     }
     const response = await this.client.delete<T>(url, config);
     return response.data;
@@ -133,6 +148,11 @@ class ApiClient {
   // Verificar si está en modo mock
   isMockMode(): boolean {
     return this.mockMode;
+  }
+
+  // Verificar si está en modo demo
+  isDemoMode(): boolean {
+    return this.demoMode;
   }
 
   // Cambiar modo (útil para testing)

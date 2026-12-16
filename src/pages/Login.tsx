@@ -71,6 +71,25 @@ export function Login() {
     navigate('/dashboard', { replace: true });
   };
 
+  const handleDemoLogin = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await axios.post(`${API_BASE_URL}/auth/demo`);
+      const token = res.data.access_token;
+      if (!token) throw new Error('El backend no devolvió un token de acceso');
+      localStorage.setItem('nexus_auth_token', token);
+      localStorage.setItem('nexus_demo_mode', 'true');
+      navigate('/dashboard', { replace: true });
+    } catch (err: any) {
+      setError(
+        err.response?.data?.detail || err.response?.data?.message || 'No se pudo acceder como invitado'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-surface-container-lowest flex items-center justify-center p-gutter-lg">
       <div className="surface-elevated rounded-lg border border-outline-variant shadow-elevation-2 w-full max-w-md p-gutter-lg">
@@ -155,6 +174,32 @@ export function Login() {
           >
             {isRegister ? 'Inicia sesión' : 'Regístrate'}
           </button>
+        </p>
+
+        <div className="relative mt-gutter-lg">
+          <div className="absolute inset-0 flex items-center" aria-hidden="true">
+            <div className="w-full border-t border-outline-variant" />
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="bg-surface-elevated px-gutter-sm text-on-surface-variant">
+              O
+            </span>
+          </div>
+        </div>
+
+        <Button
+          variant="secondary"
+          fullWidth
+          onClick={handleDemoLogin}
+          disabled={loading}
+          className="mt-gutter-md"
+        >
+          Explorar como invitado
+        </Button>
+
+        <p className="text-center text-body-xs text-on-surface-variant/60 mt-gutter-sm max-w-sm mx-auto">
+          Estás utilizando la versión de demostración de Nexus.<br />
+          Puedes explorar sus funcionalidades sin crear una cuenta.
         </p>
       </div>
     </div>

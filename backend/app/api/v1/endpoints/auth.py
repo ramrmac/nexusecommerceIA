@@ -53,14 +53,27 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 
+class DemoLoginRequest(BaseModel):
+    """Request para login de demostración."""
+    pass
+
+
+class DemoUserResponse(BaseModel):
+    """Respuesta con token demo e info de usuario demo."""
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    user: UserResponse
+    is_demo: bool = True
+
+
 async def get_current_user(
     token: Annotated[str, Depends(oauth2_scheme)],
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """Usuario autenticado a partir del token JWT.
 
-    Requiere siempre un token válido. No hay fallback a usuario de demo:
-    sin token o con token inválido se responde 401.
+    Requiere siempre un token válido. Soporta tokens de demo (is_demo=true).
     """
     payload = decode_token(token)
     if not payload:
@@ -69,7 +82,30 @@ async def get_current_user(
             detail="Token inválido o expirado",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    
+    # Verificar si es token de demo
+    is_demo = payload.get("is_demo", False)
     email: str | None = payload.get("sub")
+    
+    if is_demo and email == "demo@nexus.local":
+        # Retornar usuario demo virtual (no existe en BD)
+        from app.models.user import User as UserModel, UserRole, UserStatus
+        demo_user = UserModel(
+            id=UUID("00000000-0000-0000-0000-000000000001"),
+            email="demo@nexus.local",
+            hashed_password="",
+            full_name="Usuario Demo",
+            role=UserRole.VIEWER,
+            status=UserStatus.ACTIVE,
+            email_verified=True,
+            permissions=[],
+            is_deleted=False,
+        )
+        # Simular workspaces vacíos
+        demo_user.workspaces = []
+        demo_user.owned_workspaces = []
+        return demo_user
+    
     if not email:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -192,3 +228,57 @@ async def me(current_user: User = Depends(get_current_user)) -> UserResponse:
         email_verified=current_user.email_verified,
         created_at=current_user.created_at.isoformat(),
     )
+
+
+@router.post("/demo", response_model=DemoUserResponse)
+async def demo_login() -> DemoUserResponse:
+    """Acceso como invitado (demo).
+    
+    Genera un token JWT con claims de demo para explorar la plataforma
+    sin registro. El usuario demo tiene permisos de solo lectura.
+    """
+    # Usuario demo predefinido
+    demo_user = UserResponse(
+        id="00000000-0000-0000-0000-000000000001",
+        email="demo@nexus.local",
+        full_name="Usuario Demo",
+        role=UserRole.VIEWER.value,
+        status=UserStatus.ACTIVE.value,
+        email_verified=True,
+        created_at="2024-01-01T00:00:00",
+    )
+    
+    # Token con claim especial is_demo=true
+    access_token = create_access_token(
+        {
+            "sub": demo_user.email,
+            "is_demo": True,
+            "role": demo_user.role,
+        },
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+    
+    return DemoUserResponse(
+        access_token=access_token,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        user=demo_user,
+    )
+
+
+def require_not_demo():
+    """Dependencia que bloquea operaciones para usuarios demo."""
+    async def demo_checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.email == "demo@nexus.local":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Operación no permitida en modo demostración",
+            )
+        return current_user
+    return demo_checker
+
+
+def get_demo_status(
+    current_user: User = Depends(get_current_user),
+) -> bool:
+    """Retorna True si el usuario actual es demo."""
+    return current_user.email == "demo@nexus.local"

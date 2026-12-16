@@ -106,6 +106,7 @@ export function MainLayout() {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const isDemo = localStorage.getItem('nexus_demo_mode') === 'true';
 
   // Close sidebar on route change in mobile
   useEffect(() => {
@@ -117,12 +118,44 @@ export function MainLayout() {
     setSearchOpen(true);
   }, { meta: true, ctrl: true });
 
-  const userProfile = {
-    initials: 'ER',
-    name: 'Elena Ríos',
-    email: 'elena.rios@nexus.ai',
-    role: 'Ops Lead',
-  };
+  const userProfile = isDemo
+    ? {
+        initials: 'UD',
+        name: 'Usuario Demo',
+        email: 'demo@nexus.local',
+        role: 'Solo lectura (Demo)',
+      }
+    : {
+        initials: 'ER',
+        name: 'Elena Ríos',
+        email: 'elena.rios@nexus.ai',
+        role: 'Ops Lead',
+      };
+
+  const demoBanner = isDemo ? (
+    <div className="fixed bottom-4 right-4 z-50 animate-slide-in-right" role="status" aria-live="polite">
+      <div className="surface-elevated-2 border border-warning/50 bg-warning-container/90 rounded-lg shadow-elevation-3 p-gutter-md max-w-sm flex items-start gap-gutter-sm">
+        <Icon name="info" className="text-warning flex-shrink-0 mt-0.5" aria-hidden="true" size={20} />
+        <div className="flex-1 min-w-0">
+          <p className="font-label text-label-sm text-on-warning-container">MODO DEMOSTRACIÓN</p>
+          <p className="font-body text-body-sm text-on-warning-container/80 mt-0.5">
+            Estás explorando Nexus con permisos limitados. Algunas operaciones están deshabilitadas.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem('nexus_demo_mode');
+              localStorage.removeItem('nexus_auth_token');
+              navigate('/login', { replace: true });
+            }}
+            className="mt-gutter-sm font-body text-body-sm text-warning-container hover:underline bg-transparent border-none p-0 cursor-pointer"
+          >
+            Volver al login
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -245,9 +278,11 @@ export function MainLayout() {
           </div>
 
           {/* Demo badge */}
-          <StatusBadge variant="warning" className="hidden sm:inline-flex">
-            Datos de demostración
-          </StatusBadge>
+          {isDemo && (
+            <StatusBadge variant="warning" className="hidden sm:inline-flex" showDot dotColor="warning">
+              MODO DEMO
+            </StatusBadge>
+          )}
 
           {/* Notifications */}
           <div className="relative">
@@ -314,6 +349,7 @@ export function MainLayout() {
         <main className="flex-1 p-gutter-lg overflow-auto" role="main">
           <Outlet />
         </main>
+        {demoBanner}
       </div>
 
       {/* Global Search Modal */}
