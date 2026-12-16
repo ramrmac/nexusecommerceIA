@@ -1,5 +1,6 @@
 """Payments and Pey/CoDi integration endpoints."""
 
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
@@ -392,7 +393,7 @@ async def get_cobro_status(
     )
 
 
-@router.get("", response_model=PaginatedTransactions)
+@router.get("/transactions", response_model=PaginatedTransactions)
 async def list_transactions(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

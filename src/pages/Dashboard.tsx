@@ -3,15 +3,25 @@
 import { useState, useEffect } from 'react';
 import { clsx } from 'clsx';
 import { Button } from '../components/ui/Button';
+import { Icon } from '../components/ui/Icon';
 import { KpiCard } from '../components/ui/KpiCard';
 import { InsightCard } from '../components/ui/InsightCard';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { DataTable } from '../components/ui/DataTable';
-import { SkeletonLoader, KpiSkeleton, CardSkeleton } from '../components/ui/States';
+import { SkeletonLoader, KpiSkeleton, CardSkeleton, ErrorState } from '../components/ui/States';
 
-import { getMockDashboardSummary, mockDateRanges } from '../services/mockData';
+import { fetchDashboardSummary } from '../services/dashboardService';
+import { mockDateRanges } from '../services/mockData';
 import { formatMoney, formatRelativeTime } from '../utils/formatters';
-import type { DateRange, CampaignPerformanceRow, AffiliateProductRow, AutomationStatus, RecentActivityItem, IntegrationHealth } from '../types';
+import type {
+  DateRange,
+  DashboardSummary,
+  CampaignPerformanceRow,
+  AffiliateProductRow,
+  AutomationStatus,
+  RecentActivityItem,
+  IntegrationHealth,
+} from '../types';
 
 const DATE_RANGE_LABELS: Record<string, string> = {
   '7d': 'Últimos 7 días',
@@ -22,19 +32,52 @@ const DATE_RANGE_LABELS: Record<string, string> = {
 
 export function Dashboard() {
   const [dateRange, setDateRange] = useState<DateRange>({ preset: '30d' });
-  const [dashboardData, setDashboardData] = useState<ReturnType<typeof getMockDashboardSummary> | null>(null);
+  const [dashboardData, setDashboardData] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Cargar datos iniciales
+  // Cargar datos reales del backend
   useEffect(() => {
     setLoading(true);
-    // Simular carga async
-    const timer = setTimeout(() => {
-      setDashboardData(getMockDashboardSummary(dateRange));
-      setLoading(false);
-    }, 300);
-    return () => clearTimeout(timer);
+    setError(null);
+    fetchDashboardSummary(dateRange)
+      .then((data) => {
+        setDashboardData(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(err?.message || 'No se pudo conectar con el backend');
+        setLoading(false);
+      });
   }, [dateRange]);
+
+  if (error) {
+    return (
+      <div className="space-y-gutter-lg">
+        <ErrorState
+          title="No se pudieron cargar los datos"
+          description={
+            error ||
+            'No se pudo conectar con el backend. Verifique que el servidor esté en ejecución y vuelva a intentarlo.'
+          }
+          actionLabel="Reintentar"
+          onActionClick={() => {
+            setError(null);
+            setLoading(true);
+            fetchDashboardSummary(dateRange)
+              .then((data) => {
+                setDashboardData(data);
+                setLoading(false);
+              })
+              .catch((err) => {
+                setError(err?.message || 'Error al cargar');
+                setLoading(false);
+              });
+          }}
+        />
+      </div>
+    );
+  }
 
   if (loading || !dashboardData) {
     return (
@@ -100,7 +143,7 @@ export function Dashboard() {
   const automationColumns = [
     { key: 'name', header: 'Automatización', render: (v: unknown, row: AutomationStatus) => (
       <div className="flex items-center gap-gutter-sm">
-        <span className="material-symbols-outlined text-on-surface-variant">{row.type === 'agent' ? 'smart_toy' : row.type === 'workflow' ? 'bolt' : 'schedule'}</span>
+        <Icon name={row.type === 'agent' ? 'smart_toy' : row.type === 'workflow' ? 'bolt' : 'schedule'} className="text-on-surface-variant" aria-hidden="true" size={18} />
         <div>
           <p className="font-label text-label-md text-on-surface">{row.name}</p>
           <p className="font-body text-body-sm text-on-surface-variant capitalize">{row.type}</p>
@@ -118,9 +161,24 @@ export function Dashboard() {
 
   const activityColumns = [
     { key: 'type', header: 'Tipo', render: (v: unknown, row: RecentActivityItem) => (
-      <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
-        {row.type === 'sale' && 'shopping_cart_checkout'}{row.type === 'lead' && 'person_add'}{row.type === 'conversation' && 'chat'}{row.type === 'payment' && 'account_balance'}{row.type === 'insight' && 'insights'}{row.type === 'system' && 'settings'}
-      </span>
+      <Icon
+        name={
+          row.type === 'sale'
+            ? 'shopping-cart'
+            : row.type === 'lead'
+              ? 'user-plus'
+              : row.type === 'conversation'
+                ? 'message-circle'
+                : row.type === 'payment'
+                  ? 'bank'
+                  : row.type === 'insight'
+                    ? 'trending-up'
+                    : 'settings'
+        }
+        className="text-on-surface-variant"
+        aria-hidden="true"
+        size={18}
+      />
     ), width: '40px', align: 'center' },
     { key: 'title', header: 'Actividad', render: (v: unknown, row: RecentActivityItem) => (
       <div>
@@ -134,7 +192,24 @@ export function Dashboard() {
   const integrationColumns = [
     { key: 'name', header: 'Integración', render: (v: unknown, row: IntegrationHealth) => (
       <div className="flex items-center gap-gutter-sm">
-        <span className="material-symbols-outlined text-on-surface-variant">{row.type === 'payment' && 'account_balance'}{row.type === 'affiliate_network' && 'hub'}{row.type === 'whatsapp' && 'phone_android'}{row.type === 'analytics' && 'analytics'}{row.type === 'ai' && 'smart_toy'}{row.type === 'crm' && 'groups'}</span>
+        <Icon
+          name={
+            row.type === 'payment'
+              ? 'bank'
+              : row.type === 'affiliate_network'
+                ? 'globe'
+                : row.type === 'whatsapp'
+                  ? 'phone'
+                  : row.type === 'analytics'
+                    ? 'bar-chart-3'
+                    : row.type === 'ai'
+                      ? 'brain'
+                      : 'users'
+          }
+          className="text-on-surface-variant"
+          aria-hidden="true"
+          size={18}
+        />
         <div>
           <p className="font-label text-label-md text-on-surface">{row.name}</p>
           <p className="font-body text-body-sm text-on-surface-variant capitalize">{row.type}</p>
@@ -171,21 +246,28 @@ export function Dashboard() {
                 <option key={range.preset} value={range.preset}>{DATE_RANGE_LABELS[range.preset]}</option>
               ))}
             </select>
-            <span className="material-symbols-outlined absolute right-gutter-md top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
+            <Icon
+              name="expand_more"
+              className="absolute right-gutter-md top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant"
+              aria-hidden="true"
+              size={18}
+            />
           </div>
-          <Button variant="secondary" leftIcon={<span className="material-symbols-outlined">download</span>}>
+          <Button variant="secondary" leftIcon={<Icon name="download" size={16} />}>
             Exportar
           </Button>
-          <Button variant="primary" leftIcon={<span className="material-symbols-outlined">refresh</span>}>
+          <Button variant="primary" leftIcon={<Icon name="refresh" size={16} />}>
             Actualizar
           </Button>
         </div>
       </div>
 
-      {/* Origen de datos */}
-      <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-surface-container-high border border-outline-variant text-on-surface-variant">
-        <span className="material-symbols-outlined text-sm">description</span>
-        <span className="font-body text-body-sm font-medium">Datos simulados (modo demo)</span>
+      {/* Origen de datos (tiempo real, backend) */}
+      <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant">
+        <Icon name="description" className="text-sm" aria-hidden="true" size={16} />
+        <span className="font-body text-body-sm font-medium">
+          Datos en tiempo real desde el backend
+        </span>
       </div>
 
       {/* KPIs Grid */}
@@ -202,7 +284,7 @@ export function Dashboard() {
           {/* Nexus AI Insights */}
           <section aria-labelledby="insights-title" className="space-y-gutter-md">
             <h2 id="insights-title" className="font-headline text-headline-md text-on-surface flex items-center gap-gutter-sm">
-              <span className="material-symbols-outlined text-primary">auto_awesome</span>
+              <Icon name="auto_awesome" className="text-primary" aria-hidden="true" size={20} />
               Nexus AI Insights
             </h2>
             <div className="grid gap-gutter-md sm:grid-cols-2">
@@ -255,7 +337,7 @@ export function Dashboard() {
           <section aria-labelledby="automations-title" className="space-y-gutter-md">
             <div className="flex items-center justify-between">
               <h2 id="automations-title" className="font-headline text-headline-md text-on-surface flex items-center gap-gutter-sm">
-                <span className="material-symbols-outlined text-secondary">bolt</span>
+                <Icon name="bolt" className="text-secondary" aria-hidden="true" size={20} />
                 Estado de automatizaciones
               </h2>
             </div>
@@ -272,7 +354,7 @@ export function Dashboard() {
           <section aria-labelledby="activity-title" className="space-y-gutter-md">
             <div className="flex items-center justify-between">
               <h2 id="activity-title" className="font-headline text-headline-md text-on-surface flex items-center gap-gutter-sm">
-                <span className="material-symbols-outlined text-secondary">timeline</span>
+                <Icon name="timeline" className="text-secondary" aria-hidden="true" size={20} />
                 Actividad reciente
               </h2>
             </div>
@@ -289,10 +371,10 @@ export function Dashboard() {
           <section aria-labelledby="integrations-title" className="space-y-gutter-md">
             <div className="flex items-center justify-between">
               <h2 id="integrations-title" className="font-headline text-headline-md text-on-surface flex items-center gap-gutter-sm">
-                <span className="material-symbols-outlined text-secondary">integration_instructions</span>
+                <Icon name="integration_instructions" className="text-secondary" aria-hidden="true" size={20} />
                 Estado de integraciones
               </h2>
-              <span className="badge-warning text-badge-warning">Entorno Demo</span>
+              <span className="badge-warning">Entorno Demo</span>
             </div>
             <DataTable
               data={integrations}

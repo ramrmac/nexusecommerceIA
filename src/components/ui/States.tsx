@@ -3,6 +3,7 @@
 import React from 'react';
 import { clsx } from 'clsx';
 import { Button } from './Button';
+import { Icon } from './Icon';
 
 export interface EmptyStateProps {
   icon?: string;
@@ -30,7 +31,7 @@ export function EmptyState({
       {illustration ? (
         <div className="mb-gutter-md">{illustration}</div>
       ) : (
-        <span className="material-symbols-outlined empty-state-icon" aria-hidden="true">{icon}</span>
+        <Icon name={icon} className="empty-state-icon" aria-hidden="true" size={48} />
       )}
       <h3 className="empty-state-title">{title}</h3>
       {description && <p className="empty-state-description">{description}</p>}
@@ -38,7 +39,7 @@ export function EmptyState({
         <Button
           variant={actionVariant}
           size="md"
-          leftIcon={actionVariant === 'primary' ? <span className="material-symbols-outlined">add</span> : undefined}
+          leftIcon={actionVariant === 'primary' ? <Icon name="add" size={18} /> : undefined}
           onClick={onActionClick}
         >
           {actionLabel}
@@ -71,7 +72,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className={clsx('error-state', className)}>
-      <span className="material-symbols-outlined error-state-icon" aria-hidden="true">{icon}</span>
+      <Icon name={icon} className="error-state-icon" aria-hidden="true" size={48} />
       <h3 className="error-state-title">{title}</h3>
       {description && <p className="error-state-description">{description}</p>}
       {details && (
@@ -88,7 +89,7 @@ export function ErrorState({
         <Button
           variant={actionVariant}
           size="md"
-          leftIcon={<span className="material-symbols-outlined">refresh</span>}
+          leftIcon={<Icon name="refresh" size={18} />}
           onClick={onActionClick}
         >
           {actionLabel}

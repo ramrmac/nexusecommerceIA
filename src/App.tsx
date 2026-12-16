@@ -1,10 +1,14 @@
 // Nexus Affiliate Commerce AI - Main App Component
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Icon } from './components/ui/Icon';
 import { MainLayout } from './layouts/MainLayout';
 import { Dashboard } from './pages/Dashboard';
 import { MarketIntelligence } from './pages/MarketIntelligence';
 import { Products } from './pages/Products';
+import { Login } from './pages/Login';
+
+const hasToken = () => !!localStorage.getItem('nexus_auth_token');
 
 // Placeholder pages for other routes
 const PlaceholderPage = ({ title, description }: { title: string; description: string }) => (
@@ -14,7 +18,7 @@ const PlaceholderPage = ({ title, description }: { title: string; description: s
       <p className="font-body text-body-md text-on-surface-variant mt-gutter-xs">{description}</p>
     </div>
     <div className="card-elevated p-gutter-lg text-center">
-      <span className="material-symbols-outlined text-6xl text-on-surface-variant/30 mb-gutter-md block">construction</span>
+      <Icon name="construction" className="text-on-surface-variant/30 mb-gutter-md block" size={48} aria-hidden="true" />
       <h2 className="font-headline text-headline-md text-on-surface mb-gutter-sm">En desarrollo</h2>
       <p className="font-body text-body-md text-on-surface-variant max-w-md mx-auto">
         Esta pantalla se implementará en la siguiente fase. La estructura de navegación y el layout principal ya están listos.
@@ -59,9 +63,23 @@ const Pages = {
 };
 
 function App() {
+  // Sin token de acceso solo es posible llegar a la pantalla de login.
+  // Los endpoints de datos del backend requieren JWT.
+  if (!hasToken()) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/login" element={<Navigate to="/dashboard" replace />} />
         <Route element={<MainLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/activity" element={<Pages.Activity />} />

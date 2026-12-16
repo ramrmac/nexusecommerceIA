@@ -117,17 +117,6 @@
     @apply min-h-screen w-full;
   }
 
-  /* Material Symbols Outlined */
-  .material-symbols-outlined {
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    font-family: 'Material Symbols Outlined', sans-serif;
-    font-style: normal;
-    font-weight: 400;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
   /* Tabular numbers for financial data */
   .tabular-nums {
     font-variant-numeric: tabular-nums;
@@ -165,47 +154,81 @@
 @layer components {
   /* Surface elevation layers */
   .surface-base {
-    @apply bg-surface border border-outline-variant;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-outline-variant);
   }
   .surface-elevated {
-    @apply bg-surface-container-low border border-outline-variant;
+    background-color: var(--color-surface-container-low);
+    border: 1px solid var(--color-outline-variant);
   }
   .surface-elevated-2 {
-    @apply bg-surface-container border border-outline-variant;
+    background-color: var(--color-surface-container);
+    border: 1px solid var(--color-outline-variant);
   }
   .surface-elevated-3 {
-    @apply bg-surface-container-high border border-outline-variant;
+    background-color: var(--color-surface-container-high);
+    border: 1px solid var(--color-outline-variant);
   }
 
   /* Card variants */
   .card-base {
-    @apply surface-base rounded-md p-gutter-md;
+    @apply rounded-md p-gutter-md;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-outline-variant);
   }
   .card-elevated {
-    @apply surface-elevated rounded-md p-gutter-md;
+    @apply rounded-md p-gutter-md;
+    background-color: var(--color-surface-container-low);
+    border: 1px solid var(--color-outline-variant);
   }
   .card-action {
-    @apply surface-elevated rounded-md p-gutter-md transition-all duration-state-change hover:border-primary hover:shadow-elevation-1 cursor-pointer;
+    @apply rounded-md p-gutter-md transition-all cursor-pointer;
+    background-color: var(--color-surface-container-low);
+    border: 1px solid var(--color-outline-variant);
+    transition-duration: var(--duration-state-change);
+    transition-timing-function: var(--ease-out-cubic);
+  }
+  .card-action:hover {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-elevation-1);
   }
 
   /* Button base */
   .btn-base {
-    @apply inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg transition-all duration-state-change focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed;
+    transition-duration: var(--duration-state-change);
+    transition-timing-function: var(--ease-out-cubic);
   }
   .btn-primary {
-    @apply btn-base bg-primary-container text-on-primary-container hover:bg-primary-container/90;
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+  .btn-primary:hover {
+    background-color: color-mix(in srgb, var(--color-primary-container) 90%, black);
   }
   .btn-secondary {
-    @apply btn-base bg-surface-container-high text-on-surface hover:bg-surface-container-highest;
+    background-color: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+  }
+  .btn-secondary:hover {
+    background-color: var(--color-surface-container-highest);
   }
   .btn-destructive {
-    @apply btn-base bg-error-container text-on-error-container hover:bg-error-container/90;
+    background-color: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+  .btn-destructive:hover {
+    background-color: color-mix(in srgb, var(--color-error-container) 90%, black);
   }
   .btn-icon {
-    @apply btn-base p-gutter-xs;
+    @apply inline-flex items-center justify-center gap-gutter-xs p-gutter-xs rounded-sm font-label text-label-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed;
+    transition-duration: var(--duration-state-change);
+    transition-timing-function: var(--ease-out-cubic);
   }
   .btn-with-icon {
-    @apply btn-base gap-gutter-xs;
+    @apply inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm font-label text-label-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed;
+    transition-duration: var(--duration-state-change);
+    transition-timing-function: var(--ease-out-cubic);
   }
 
   /* Badge base */
@@ -213,22 +236,32 @@
     @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm w-max;
   }
   .badge-success {
-    @apply badge-base bg-success-container text-on-success-container;
+    @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm w-max;
+    background-color: var(--color-success-container);
+    color: var(--color-on-success-container);
   }
   .badge-warning {
-    @apply badge-base bg-warning-container text-on-warning-container;
+    @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm w-max;
+    background-color: var(--color-warning-container);
+    color: var(--color-on-warning-container);
   }
   .badge-error {
-    @apply badge-base bg-error-container text-on-error-container;
+    @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm w-max;
+    background-color: var(--color-error-container);
+    color: var(--color-on-error-container);
   }
   .badge-status {
-    @apply badge-base bg-secondary-container text-on-surface;
+    @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm w-max;
+    background-color: var(--color-secondary-container);
+    color: var(--color-on-surface);
   }
   .badge-numeric {
-    @apply badge-base bg-primary-container text-on-primary-container font-mono text-mono-sm;
+    @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm w-max font-mono text-mono-sm;
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
   }
   .badge-dot {
-    @apply badge-base gap-gutter-xs;
+    @apply inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm w-max;
   }
   .badge-dot::before {
     @apply content-[''] w-1.5 h-1.5 rounded-full;
@@ -248,7 +281,9 @@
 
   /* Input base */
   .input-base {
-    @apply w-full px-gutter-sm py-gutter-xs bg-surface-container-low border border-outline-variant rounded-sm text-on-surface placeholder-on-surface-variant transition-colors duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20;
+    @apply w-full px-gutter-sm py-gutter-xs bg-surface-container-low border border-outline-variant rounded-sm text-on-surface placeholder-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20;
+    transition-duration: var(--duration-state-change);
+    transition-timing-function: var(--ease-out-cubic);
   }
 
   /* Table base */
@@ -268,24 +303,32 @@
     @apply border-b-0;
   }
   .table-base tbody tr {
-    @apply transition-colors duration-state-change hover:bg-surface-container/50;
+    transition-duration: var(--duration-state-change);
+    transition-timing-function: var(--ease-out-cubic);
+  }
+  .table-base tbody tr:hover {
+    background-color: color-mix(in srgb, var(--color-surface-container) 50%, white);
   }
   .table-base tbody tr.selected {
-    @apply bg-primary-container/10;
+    background-color: color-mix(in srgb, var(--color-primary-container) 10%, white);
   }
 
   /* Skeleton loader */
   .skeleton {
-    @apply bg-surface-container-high animate-pulse rounded-sm;
+    background-color: var(--color-surface-container-high);
+    @apply animate-pulse rounded-sm;
   }
   .skeleton-text {
-    @apply h-4 w-full skeleton;
+    @apply h-4 w-full animate-pulse rounded-sm;
+    background-color: var(--color-surface-container-high);
   }
   .skeleton-title {
-    @apply h-6 w-3/4 skeleton;
+    @apply h-6 w-3/4 animate-pulse rounded-sm;
+    background-color: var(--color-surface-container-high);
   }
   .skeleton-card {
-    @apply h-32 w-full skeleton rounded-md;
+    @apply h-32 w-full animate-pulse rounded-md;
+    background-color: var(--color-surface-container-high);
   }
 
   /* Empty state */
@@ -369,4 +412,17 @@
 @keyframes slideOutLeft {
   from { transform: translateX(0); opacity: 1; }
   to { transform: translateX(-100%); opacity: 0; }
+}
+/* Utilidad sencilla para el token de tema del sidebar (no es utilidad de Tailwind) */
+.ease-out-cubic {
+  transition-timing-function: var(--ease-out-cubic);
+}
+
+/* Utilidades simples para tokens de tema (no son utilidades de Tailwind v4) */
+.shadow-elevation-1 { box-shadow: var(--shadow-elevation-1); }
+.shadow-elevation-2 { box-shadow: var(--shadow-elevation-2); }
+.shadow-elevation-3 { box-shadow: var(--shadow-elevation-3); }
+.duration-state-change {
+  transition-duration: var(--duration-state-change);
+  transition-timing-function: var(--ease-out-cubic);
 }

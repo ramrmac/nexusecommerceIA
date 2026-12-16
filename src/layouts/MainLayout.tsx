@@ -1,8 +1,9 @@
 // Nexus Affiliate Commerce AI - Main Layout
 
 import { useState, useEffect } from 'react';
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
+import { Icon } from '../components/ui/Icon';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { useSidebar, useKeyboardShortcut } from '../hooks';
 import type { SidebarGroup } from '../types';
@@ -102,6 +103,7 @@ const sidebarGroups: SidebarGroup[] = [
 export function MainLayout() {
   const { isOpen, isMobile, toggle, close } = useSidebar();
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
@@ -172,7 +174,7 @@ export function MainLayout() {
                     onClick={close}
                     title={item.label}
                   >
-                    <span className="material-symbols-outlined text-lg flex-shrink-0" aria-hidden="true">{item.icon}</span>
+                    <Icon name={item.icon} className="text-lg flex-shrink-0" aria-hidden="true" size={20} />
                     <span className="font-body text-body-md truncate flex-1">{item.label}</span>
                     {item.badge && (
                       <StatusBadge
@@ -225,7 +227,7 @@ export function MainLayout() {
             aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={isOpen}
           >
-            <span className="material-symbols-outlined" aria-hidden="true">{isOpen ? 'close' : 'menu'}</span>
+            <Icon name={isOpen ? 'close' : 'menu'} aria-hidden="true" />
           </button>
 
           {/* Global search */}
@@ -236,7 +238,7 @@ export function MainLayout() {
               className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-xs bg-surface-container-low border border-outline-variant rounded-sm text-on-surface-variant hover:border-primary hover:text-on-surface transition-colors duration-state-change"
               aria-label="Buscar globalmente (⌘K)"
             >
-              <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">search</span>
+              <Icon name="search" className="text-on-surface-variant" aria-hidden="true" />
               <span className="font-body text-body-md flex-1 text-left">Buscar nichos, productos, prospectos, transacciones…</span>
               <kbd className="font-mono text-mono-sm px-gutter-xs py-gutter-xs bg-surface-container-high rounded-sm border border-outline-variant">⌘K</kbd>
             </button>
@@ -256,7 +258,7 @@ export function MainLayout() {
               aria-label="Notificaciones"
               aria-expanded={notificationsOpen}
             >
-              <span className="material-symbols-outlined" aria-hidden="true">notifications</span>
+              <Icon name="notifications" aria-hidden="true" />
               <span className="absolute -top-1 -right-1 w-4 h-4 bg-error rounded-full font-label text-label-xs text-on-error flex items-center justify-center">3</span>
             </button>
 
@@ -265,7 +267,7 @@ export function MainLayout() {
                 <div className="p-gutter-md border-b border-outline-variant flex items-center justify-between">
                   <h3 className="font-title text-title-md text-on-surface">Notificaciones</h3>
                   <button type="button" className="btn-icon text-on-surface-variant" aria-label="Cerrar">
-                    <span className="material-symbols-outlined">close</span>
+                      <Icon name="close" aria-hidden="true" />
                   </button>
                 </div>
                 <div className="max-h-96 overflow-y-auto">
@@ -291,7 +293,19 @@ export function MainLayout() {
                 <p className="font-label text-label-sm text-on-surface">{userProfile.name}</p>
                 <p className="font-body text-body-sm text-on-surface-variant">{userProfile.role}</p>
               </div>
-              <span className="material-symbols-outlined text-on-surface-variant hidden md:block">expand_more</span>
+              <Icon name="expand_more" className="text-on-surface-variant hidden md:block" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem('nexus_auth_token');
+                navigate('/login', { replace: true });
+              }}
+              className="ml-gutter-md p-gutter-xs rounded-md hover:bg-surface-container-high transition-colors duration-state-change"
+              aria-label="Cerrar sesión"
+            >
+              <Icon name="logout" aria-hidden="true" size={18} />
+              <span className="hidden sm:inline font-body text-body-sm text-on-surface-variant">Cerrar sesión</span>
             </button>
           </div>
         </header>
@@ -308,7 +322,7 @@ export function MainLayout() {
           <div className="absolute inset-0 bg-surface-dim/80 backdrop-blur-sm" onClick={() => setSearchOpen(false)} />
           <div className="relative w-full max-w-2xl mx-gutter-md surface-elevated-2 rounded-lg shadow-elevation-3 border border-outline-variant animate-slide-in-right">
             <div className="p-gutter-md border-b border-outline-variant flex items-center gap-gutter-md">
-              <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">search</span>
+              <Icon name="search" className="text-on-surface-variant" aria-hidden="true" />
               <input
                 type="search"
                 placeholder="Buscar nichos, productos, prospectos, transacciones…"
@@ -324,19 +338,19 @@ export function MainLayout() {
                   <h4 className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider mb-gutter-sm">Resultados recientes</h4>
                   <div className="space-y-gutter-xs">
                     <button className="w-full text-left p-gutter-sm rounded-md hover:bg-surface-container-high transition-colors flex items-center gap-gutter-md">
-                      <span className="material-symbols-outlined text-primary">insights</span>
+                      <Icon name="insights" className="text-primary" aria-hidden="true" size={18} />
                       <span className="font-body text-body-md">Nicho: Suplementos para gamers</span>
                     </button>
                     <button className="w-full text-left p-gutter-sm rounded-md hover:bg-surface-container-high transition-colors flex items-center gap-gutter-md">
-                      <span className="material-symbols-outlined text-primary">shopping_cart</span>
+                      <Icon name="shopping_cart" className="text-primary" aria-hidden="true" size={18} />
                       <span className="font-body text-body-md">Producto: Teclado Mecánico RGB Pro</span>
                     </button>
                     <button className="w-full text-left p-gutter-sm rounded-md hover:bg-surface-container-high transition-colors flex items-center gap-gutter-md">
-                      <span className="material-symbols-outlined text-primary">person</span>
+                      <Icon name="person" className="text-primary" aria-hidden="true" size={18} />
                       <span className="font-body text-body-md">Prospecto: Carlos Mendoza</span>
                     </button>
                     <button className="w-full text-left p-gutter-sm rounded-md hover:bg-surface-container-high transition-colors flex items-center gap-gutter-md">
-                      <span className="material-symbols-outlined text-primary">receipt</span>
+                      <Icon name="receipt" className="text-primary" aria-hidden="true" size={18} />
                       <span className="font-body text-body-md">Transacción: PEY-2024-001234</span>
                     </button>
                   </div>
@@ -354,7 +368,7 @@ export function MainLayout() {
                         key={action.label}
                         className="p-gutter-md rounded-md border border-outline-variant hover:border-primary hover:bg-surface-container-high transition-colors flex flex-col items-center gap-gutter-xs"
                       >
-                        <span className="material-symbols-outlined text-primary">{action.icon}</span>
+                        <Icon name={action.icon} className="text-primary" aria-hidden="true" size={20} />
                         <span className="font-body text-body-sm text-center">{action.label}</span>
                       </button>
                     ))}

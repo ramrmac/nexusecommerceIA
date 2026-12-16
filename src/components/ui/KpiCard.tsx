@@ -1,6 +1,7 @@
 // Nexus Affiliate Commerce AI - KPI Card Component
 
 import { clsx } from 'clsx';
+import { Icon } from './Icon';
 import type { KpiMetric } from '../../types';
 import { formatMoney, getTrendColor, getTrendIcon } from '../../utils/formatters';
 
@@ -27,7 +28,7 @@ export function KpiCard({ metric, onClick, className }: KpiCardProps) {
       className={clsx(
         'card-elevated',
         'relative overflow-hidden',
-        onClick && 'cursor-pointer hover:border-primary hover:shadow-elevation-1 transition-all duration-state-change',
+        onClick && 'cursor-pointer hover:border-primary transition-all duration-state-change',
         className
       )}
       onClick={onClick}
@@ -38,11 +39,7 @@ export function KpiCard({ metric, onClick, className }: KpiCardProps) {
       <div className="flex items-start justify-between gap-gutter-md">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-gutter-xs mb-gutter-xs">
-            {icon && (
-              <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">
-                {icon}
-              </span>
-            )}
+            {icon && <Icon name={icon} className="text-primary" aria-hidden="true" size={20} />}
             <h3 className="font-label text-label-lg text-on-surface-variant truncate">{label}</h3>
           </div>
           <div className="font-headline text-headline-lg tabular-nums text-on-surface">
@@ -53,7 +50,7 @@ export function KpiCard({ metric, onClick, className }: KpiCardProps) {
           </div>
           {changePercent !== undefined && (
             <div className={clsx('mt-gutter-xs flex items-center gap-gutter-xs', trendColor)}>
-              <span className="material-symbols-outlined text-sm" aria-hidden="true">{trendIcon}</span>
+              <Icon name={trendIcon} className="text-sm" aria-hidden="true" size={16} />
               <span className="font-label text-label-sm">
                 {changePercent >= 0 ? '+' : ''}{changePercent.toFixed(1)}%
               </span>

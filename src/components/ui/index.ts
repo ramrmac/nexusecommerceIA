@@ -1,6 +1,7 @@
 // Nexus Affiliate Commerce AI - UI Components Index
 
 export { Button } from './Button';
+export { Icon } from './Icon';
 export { KpiCard } from './KpiCard';
 export { InsightCard } from './InsightCard';
 export { StatusBadge, PipelineStageBadges, TransactionStatusBadges, AgentStatusBadges, IntegrationStatusBadges, ConversationStatusBadges, ConsentStatusBadges, ReconciliationStatusBadges } from './StatusBadge';

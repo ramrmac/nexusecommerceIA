@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import select, func, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.analytics import (
     AnalyticsSnapshot,
@@ -25,12 +26,13 @@ from app.models.conversation import Conversation, ConversationStatus
 from app.models.user import User
 from app.api.v1.endpoints.auth import get_current_user
 
+settings = get_settings()
 router = APIRouter()
 
 
 # Dashboard Summary
 class DashboardSummary(BaseModel):
-    """Dashboard summary response matching frontend types."""
+    """Dashboard summary response with exclusively real data from the database."""
     kpis: List[dict]
     insights: List[dict]
     campaigns: List[dict]
@@ -38,6 +40,11 @@ class DashboardSummary(BaseModel):
     automations: List[dict]
     recent_activity: List[dict]
     integrations: List[dict]
+    payments: dict
+    conversions: dict
+    products: dict
+    orders: dict
+    date_range: dict
 
 
 @router.get("/dashboard/summary", response_model=DashboardSummary)
@@ -150,99 +157,245 @@ async def get_dashboard_summary(
     )
     active_campaigns = campaigns_result.scalar() or 0
 
+    # --- Pagos y transacciones (desde tabla transactions) ---
+    payments_confirmed_result = await db.execute(
+        select(func.count(Transaction.id), func.coalesce(func.sum(Transaction.amount), 0.0)).where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.status == TransactionStatus.CONFIRMED,
+        )
+    )
+    payments_confirmed_count, payments_confirmed_volume = payments_confirmed_result.first() or (0, 0.0)
+
+    payments_pending_result = await db.execute(
+        select(func.count(Transaction.id), func.coalesce(func.sum(Transaction.amount), 0.0)).where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.status == TransactionStatus.PENDING,
+        )
+    )
+    payments_pending_count, payments_pending_volume = payments_pending_result.first() or (0, 0.0)
+
+    payments_failed_result = await db.execute(
+        select(func.count(Transaction.id), func.coalesce(func.sum(Transaction.amount), 0.0)).where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.status == TransactionStatus.FAILED,
+        )
+    )
+    payments_failed_count, payments_failed_volume = payments_failed_result.first() or (0, 0.0)
+
+    payments_initiated_result = await db.execute(
+        select(func.count(Transaction.id), func.coalesce(func.sum(Transaction.amount), 0.0)).where(
+            Transaction.workspace_id == workspace_id,
+        )
+    )
+    payments_initiated_count, payments_initiated_volume = payments_initiated_result.first() or (0, 0.0)
+
+    codi_push_count = await db.scalar(
+        select(func.count(Transaction.id)).where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.payment_method == "codi_push",
+        )
+    )
+    payment_link_count = await db.scalar(
+        select(func.count(Transaction.id)).where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.payment_method == "payment_link",
+        )
+    )
+
+    # Ventas confirmadas (origen venta directa, estado confirmado)
+    confirmed_sales_count = await db.scalar(
+        select(func.count(Transaction.id)).where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.origin == TransactionOrigin.DIRECT_SALE,
+            Transaction.status == TransactionStatus.CONFIRMED,
+        )
+    )
+
+    # --- Conversiones (desde tabla conversions) ---
+    from app.models.offer import Conversion as _Conversion  # noqa: WPS433
+
+    conversions_total = await db.scalar(
+        select(func.count(_Conversion.id)).where(_Conversion.workspace_id == workspace_id)
+    )
+    conversions_verified = await db.scalar(
+        select(func.count(_Conversion.id)).where(
+            _Conversion.workspace_id == workspace_id,
+            _Conversion.commission_verified == True,  # noqa: E712
+        )
+    )
+    conversions_pending = await db.scalar(
+        select(func.count(_Conversion.id)).where(
+            _Conversion.workspace_id == workspace_id,
+            _Conversion.status == "pending",
+        )
+    )
+
+    # --- Productos (desde tabla products) ---
+    from app.models.market import Product as _Product  # noqa: WPS433
+
+    products_total = await db.scalar(
+        select(func.count(_Product.id)).where(_Product.workspace_id == workspace_id)
+    )
+    products_affiliate = products_total  # todos los productos tienen affiliate_url obligatoria
+
+    payments = {
+        "initiated": int(payments_initiated_count or 0),
+        "confirmed": int(payments_confirmed_count or 0),
+        "failed": int(payments_failed_count or 0),
+        "pending": int(payments_pending_count or 0),
+        "volume": float(payments_initiated_volume or 0.0),
+        "confirmed_volume": float(payments_confirmed_volume or 0.0),
+        "pending_volume": float(payments_pending_volume or 0.0),
+        "failed_volume": float(payments_failed_volume or 0.0),
+        "codi_push": int(codi_push_count or 0),
+        "payment_links": int(payment_link_count or 0),
+    }
+
+    conversions = {
+        "total": int(conversions_total or 0),
+        "verified": int(conversions_verified or 0),
+        "pending": int(conversions_pending or 0),
+    }
+
+    products_summary = {
+        "total": int(products_total or 0),
+        "affiliate": int(products_affiliate or 0),
+    }
+
+    orders = {
+        "total": int(confirmed_sales_count or 0),
+        "confirmed_revenue": float(confirmed_revenue or 0.0),
+    }
+
+    # Todas las variaciones de periodo se calculan a cero hasta que exista un
+    # periodo de comparación real. Nunca se inventan porcentajes.
     kpis = [
         {
             "id": "confirmed_sales",
             "label": "Ventas confirmadas",
-            "value": confirmed_revenue,
+            "value": float(confirmed_revenue or 0.0),
             "currency": "MXN",
-            "trend": "up",
-            "trend_value": 12.5,
+            "trend": "neutral",
+            "trend_value": None,
             "format": "currency",
+            "count": int(confirmed_sales_count or 0),
         },
         {
             "id": "reported_commissions",
             "label": "Comisiones reportadas",
-            "value": reported_commissions,
+            "value": float(reported_commissions or 0.0),
             "currency": "MXN",
-            "trend": "up",
-            "trend_value": 8.2,
+            "trend": "neutral",
+            "trend_value": None,
             "format": "currency",
         },
         {
             "id": "estimated_commissions",
             "label": "Comisiones estimadas",
-            "value": estimated_commissions,
+            "value": float(estimated_commissions or 0.0),
             "currency": "MXN",
-            "trend": "stable",
-            "trend_value": 0,
+            "trend": "neutral",
+            "trend_value": None,
             "format": "currency",
         },
         {
             "id": "total_leads",
-            "label": "Leads totales",
-            "value": total_leads,
+            "label": "Prospectos capturados",
+            "value": int(total_leads or 0),
             "currency": None,
-            "trend": "up",
-            "trend_value": 15.3,
+            "trend": "neutral",
+            "trend_value": None,
             "format": "number",
         },
         {
             "id": "active_conversations",
             "label": "Conversaciones activas",
-            "value": active_conversations,
+            "value": int(active_conversations or 0),
             "currency": None,
-            "trend": "up",
-            "trend_value": 5.1,
+            "trend": "neutral",
+            "trend_value": None,
             "format": "number",
         },
         {
             "id": "conversion_rate",
             "label": "Tasa de conversión",
-            "value": conversion_rate,
+            "value": float(conversion_rate or 0.0),
             "currency": None,
-            "trend": "up",
-            "trend_value": 2.3,
+            "trend": "neutral",
+            "trend_value": None,
             "format": "percent",
+        },
+        {
+            "id": "payments_confirmed",
+            "label": "Pagos confirmados",
+            "value": int(payments_confirmed_count or 0),
+            "currency": "MXN",
+            "trend": "neutral",
+            "trend_value": None,
+            "format": "currency",
+            "volume": float(payments_confirmed_volume or 0.0),
+        },
+        {
+            "id": "payments_pending",
+            "label": "Pagos pendientes",
+            "value": int(payments_pending_count or 0),
+            "currency": "MXN",
+            "trend": "neutral",
+            "trend_value": None,
+            "format": "currency",
+            "volume": float(payments_pending_volume or 0.0),
+        },
+        {
+            "id": "payments_failed",
+            "label": "Pagos fallidos",
+            "value": int(payments_failed_count or 0),
+            "currency": "MXN",
+            "trend": "neutral",
+            "trend_value": None,
+            "format": "currency",
+            "volume": float(payments_failed_volume or 0.0),
+        },
+        {
+            "id": "codi_push_requests",
+            "label": "Solicitudes CoDi Push",
+            "value": int(codi_push_count or 0),
+            "currency": None,
+            "trend": "neutral",
+            "trend_value": None,
+            "format": "number",
+        },
+        {
+            "id": "payment_links",
+            "label": "Payment Links generados",
+            "value": int(payment_link_count or 0),
+            "currency": None,
+            "trend": "neutral",
+            "trend_value": None,
+            "format": "number",
+        },
+        {
+            "id": "conversions_registered",
+            "label": "Conversiones registradas",
+            "value": int(conversions_total or 0),
+            "currency": None,
+            "trend": "neutral",
+            "trend_value": None,
+            "format": "number",
+        },
+        {
+            "id": "products_registered",
+            "label": "Productos registrados",
+            "value": int(products_total or 0),
+            "currency": None,
+            "trend": "neutral",
+            "trend_value": None,
+            "format": "number",
         },
     ]
 
-    # Mock insights (replace with real agent insights)
-    insights = [
-        {
-            "id": "insight_1",
-            "type": "opportunity",
-            "title": "Nicho en crecimiento",
-            "description": "Suplementos para gamers muestra demanda creciente del 23% este mes",
-            "action_label": "Ver análisis",
-            "action_route": "/market-intelligence/niches/suplementos-gamers",
-            "confidence": 0.87,
-            "priority": "high",
-            "icon": "trending_up",
-        },
-        {
-            "id": "insight_2",
-            "type": "warning",
-            "title": "Webhook Pey degradado",
-            "description": "3 fallos en la última hora. Revisar endpoint /webhooks/pey",
-            "action_label": "Ver webhooks",
-            "action_route": "/payments/webhooks",
-            "confidence": 0.95,
-            "priority": "critical",
-            "icon": "warning_amber",
-        },
-        {
-            "id": "insight_3",
-            "type": "success",
-            "title": "Sincronización Awin completada",
-            "description": "23 nuevos productos, 5 actualizados",
-            "action_label": "Ver catálogo",
-            "action_route": "/products/catalog",
-            "confidence": 1.0,
-            "priority": "low",
-            "icon": "check_circle",
-        },
-    ]
+    # Insights requieren inteligencia de agente almacenada; no hay tabla de
+    # insights persistida. Devolver lista vacía en lugar de inventar datos.
+    insights = []
 
     # Recent campaigns
     campaigns_query = select(Campaign).where(
@@ -357,6 +510,15 @@ async def get_dashboard_summary(
         automations=automations_list,
         recent_activity=activity_list,
         integrations=integrations_list,
+        payments=payments,
+        conversions=conversions,
+        products=products_summary,
+        orders=orders,
+        date_range={
+            "preset": range,
+            "start_date": start_date.isoformat(),
+            "end_date": now.isoformat(),
+        },
     )
 
 

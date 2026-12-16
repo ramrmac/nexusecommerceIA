@@ -6,10 +6,12 @@ from app.api.v1.endpoints import (
     agents,
     approvals,
     auth,
+    analytics,
     health,
     market,
     ollama,
     offers,
+    payments,
     products,
     products_market,
     sales,
@@ -36,6 +38,12 @@ api_router.include_router(offers.router, prefix="/offers", tags=["Offers"])
 
 # Sales, CRM, Campaigns, Landing Pages, Leads, Contacts
 api_router.include_router(sales.router, prefix="/sales", tags=["Sales"])
+
+# Pagos y transacciones (Pey / CoDi)
+api_router.include_router(payments.router, prefix="/payments", tags=["Payments"])
+
+# Analítica y reportes (resumen del dashboard, snapshots, embudos, reportes)
+api_router.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
 
 # IA / Ollama
 api_router.include_router(ollama.router, prefix="/ollama", tags=["Ollama"])

@@ -3,6 +3,7 @@
 
 import { clsx } from 'clsx';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import type { InsightCard as InsightCardType } from '../../types';
 
 export interface InsightCardProps {
@@ -61,12 +62,12 @@ export function InsightCard({ insight, onActionClick, className }: InsightCardPr
     >
       <div className="flex items-start gap-gutter-md">
         <div className={clsx('flex-shrink-0 w-10 h-10 rounded-md flex items-center justify-center', styles.iconColor)}>
-          <span className="material-symbols-outlined text-xl" aria-hidden="true">{styles.icon}</span>
+          <Icon name={styles.icon} className="text-xl" aria-hidden="true" size={20} />
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-gutter-xs mb-gutter-xs">
-            <span className={clsx('badge-base font-label text-label-xs', styles.badge)}>
+            <span className={clsx('badge-base font-label text-label-sm', styles.badge)}>
               {category === 'opportunity' && 'Oportunidad'}
               {category === 'warning' && 'Advertencia'}
               {category === 'info' && 'Información'}
@@ -91,7 +92,25 @@ export function InsightCard({ insight, onActionClick, className }: InsightCardPr
               <Button
                 variant="primary"
                 size="sm"
-                leftIcon={<span className="material-symbols-outlined text-sm">{actionRoute?.includes('market') ? 'insights' : actionRoute?.includes('product') ? 'shopping_cart' : actionRoute?.includes('campaign') ? 'analytics' : actionRoute?.includes('conversation') ? 'chat' : actionRoute?.includes('payment') ? 'account_balance' : 'arrow_forward'}</span>}
+                leftIcon={
+                  <Icon
+                    name={
+                      actionRoute?.includes('market')
+                        ? 'insights'
+                        : actionRoute?.includes('product')
+                          ? 'shopping_cart'
+                          : actionRoute?.includes('campaign')
+                            ? 'analytics'
+                            : actionRoute?.includes('conversation')
+                              ? 'chat'
+                              : actionRoute?.includes('payment')
+                                ? 'account_balance'
+                                : 'arrow_forward'
+                    }
+                    className="text-sm"
+                    size={16}
+                  />
+                }
                 onClick={onActionClick}
               >
                 {actionLabel}

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { clsx } from 'clsx';
 import { Button } from './Button';
+import { Icon } from './Icon';
 
 import { useTableSort, usePagination } from '../../hooks';
 import type { PaginationParams } from '../../types';
@@ -77,11 +78,11 @@ function TableSkeleton({ columns, rows = 5 }: { columns: Column<any>[]; rows?: n
 function EmptyState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="empty-state">
-      <span className="material-symbols-outlined empty-state-icon" aria-hidden="true">inbox</span>
+      <Icon name="inbox" className="empty-state-icon" aria-hidden="true" size={48} />
       <h3 className="empty-state-title">Sin resultados</h3>
       <p className="empty-state-description">{message}</p>
       {onRetry && (
-        <Button variant="secondary" size="sm" leftIcon={<span className="material-symbols-outlined">refresh</span>} onClick={onRetry}>
+        <Button variant="secondary" size="sm" leftIcon={<Icon name="refresh" size={18} />} onClick={onRetry}>
           Reintentar
         </Button>
       )}
@@ -92,11 +93,11 @@ function EmptyState({ message, onRetry }: { message: string; onRetry?: () => voi
 function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="error-state">
-      <span className="material-symbols-outlined error-state-icon" aria-hidden="true">error_outline</span>
+      <Icon name="error_outline" className="error-state-icon" aria-hidden="true" size={48} />
       <h3 className="error-state-title">Error al cargar datos</h3>
       <p className="error-state-description">{message}</p>
       {onRetry && (
-        <Button variant="primary" size="sm" leftIcon={<span className="material-symbols-outlined">refresh</span>} onClick={onRetry}>
+        <Button variant="primary" size="sm" leftIcon={<Icon name="refresh" size={18} />} onClick={onRetry}>
           Reintentar
       </Button>
       )}
@@ -203,9 +204,12 @@ export function DataTable<T>({
                   <div className="flex items-center gap-gutter-xs">
                     <span>{col.header}</span>
                     {col.sortable && (
-                      <span className="material-symbols-outlined text-xs text-on-surface-variant" aria-hidden="true">
-                        {getSortIndicator(col.key) === '↑' ? 'arrow_upward' : getSortIndicator(col.key) === '↓' ? 'arrow_downward' : 'unfold_more'}
-                      </span>
+                      <Icon
+                        name={getSortIndicator(col.key) === '↑' ? 'arrow_upward' : getSortIndicator(col.key) === '↓' ? 'arrow_downward' : 'unfold_more'}
+                        className="text-xs text-on-surface-variant"
+                        aria-hidden="true"
+                        size={16}
+                      />
                     )}
                   </div>
                 </th>
@@ -283,7 +287,7 @@ export function DataTable<T>({
             <Button
               variant="icon"
               size="sm"
-              leftIcon={<span className="material-symbols-outlined">chevron_left</span>}
+              leftIcon={<Icon name="chevron_left" size={16} />}
               onClick={() => setPage(page - 1)}
               disabled={!hasPrev}
               aria-label="Página anterior"
@@ -294,7 +298,7 @@ export function DataTable<T>({
             <Button
               variant="icon"
               size="sm"
-              rightIcon={<span className="material-symbols-outlined">chevron_right</span>}
+              rightIcon={<Icon name="chevron_right" size={16} />}
               onClick={() => setPage(page + 1)}
               disabled={!hasNext}
               aria-label="Página siguiente"
@@ -312,7 +316,7 @@ export function DataTable<T>({
             <Button
               variant="icon"
               size="sm"
-              leftIcon={<span className="material-symbols-outlined">chevron_left</span>}
+              leftIcon={<Icon name="chevron_left" size={16} />}
               onClick={() => pagination.onPageChange?.({ ...{ page: page - 1, pageSize, sortBy: sortState.sortBy || undefined, sortOrder: sortState.sortOrder }, page: page - 1 })}
               disabled={!hasPrev}
               aria-label="Página anterior"
@@ -323,7 +327,7 @@ export function DataTable<T>({
             <Button
               variant="icon"
               size="sm"
-              rightIcon={<span className="material-symbols-outlined">chevron_right</span>}
+              rightIcon={<Icon name="chevron_right" size={16} />}
               onClick={() => pagination.onPageChange?.({ ...{ page: page + 1, pageSize, sortBy: sortState.sortBy || undefined, sortOrder: sortState.sortOrder }, page: page + 1 })}
               disabled={!hasNext}
               aria-label="Página siguiente"
