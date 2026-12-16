@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
 
-from sqlalchemy import String, Text, ForeignKey, Integer, Float, JSON, Index
+from sqlalchemy import String, Text, ForeignKey, Integer, Float, JSON, Index, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
@@ -45,6 +45,16 @@ class PaymentProvider(str, enum.Enum):
     MERCADO_PAGO = "mercado_pago"
     PAYPAL = "paypal"
     MANUAL = "manual"
+
+
+class PaymentMethod(str, enum.Enum):
+    """Payment method type for Pey integration."""
+
+    CODI_PUSH = "codi_push"  # CoDi Push notification
+    PAYMENT_LINK = "payment_link"  # Pey Payment Link
+    CODI_QR = "codi_qr"  # Legacy CoDi QR (NEXUS-PAY-002)
+    CARD = "card"
+    OTHER = "other"
 
 
 class Transaction(BaseModel):
@@ -105,6 +115,13 @@ class Transaction(BaseModel):
     # Provider raw response
     provider_response: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     provider_metadata: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+
+    # Pey-specific fields (NEXUS-PAY-003)
+    provider_transaction_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)  # Pey transactionId
+    provider_payment_link_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)  # Pey paymentLinkId
+    provider_codi_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)  # Pey codiId
+    client_reference_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)  # clientReferenceId
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)  # Mock vs real integration
 
     # Relationships
     workspace_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("workspaces.id"), nullable=False)
