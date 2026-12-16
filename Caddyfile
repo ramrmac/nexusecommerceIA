@@ -1,0 +1,34 @@
+# Desarrollo local
+localhost {
+    # Frontend
+    handle_path /* {
+        root * /usr/share/nginx/html
+        try_files {path} {path}/ /index.html
+        file_server
+    }
+
+    # API Backend
+    handle /api/* {
+        reverse_proxy backend:8000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}
+
+# Producción (descomenta y configura dominio)
+# nexus.example.com {
+#     tls admin@example.com
+#
+#     handle_path /* {
+#         root * /usr/share/nginx/html
+#         try_files {path} {path}/ /index.html
+#         file_server
+#     }
+#
+#     handle /api/* {
+#         reverse_proxy backend:8000
+#     }
+# }

@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Annotated, List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import insert, select
@@ -13,6 +13,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.models.user import User, UserRole, UserStatus, Workspace, user_workspace
 from app.services.auth import (
     authenticate_user,
@@ -82,11 +83,11 @@ async def get_current_user(
             detail="Token inválido o expirado",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     # Verificar si es token de demo
     is_demo = payload.get("is_demo", False)
     email: str | None = payload.get("sub")
-    
+
     if is_demo and email == "demo@nexus.local":
         # Retornar usuario demo virtual (no existe en BD)
         from app.models.user import User as UserModel, UserRole, UserStatus
@@ -105,7 +106,7 @@ async def get_current_user(
         demo_user.workspaces = []
         demo_user.owned_workspaces = []
         return demo_user
-    
+
     if not email:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -140,7 +141,9 @@ def require_role(allowed_roles: List[UserRole]):
 
 
 @router.post("/login", response_model=Token)
+@limiter.limit("5/minute")
 async def login(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_db),
 ) -> Token:
@@ -159,7 +162,9 @@ async def login(
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("3/minute")
 async def register(
+    request: Request,
     user_data: UserCreate,
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
@@ -216,6 +221,41 @@ async def register(
     )
 
 
+@router.post("/demo", response_model=DemoUserResponse)
+@limiter.limit("10/minute")
+async def demo_login(request: Request) -> DemoUserResponse:
+    """Acceso como invitado (demo).
+
+    Genera un token JWT con claims de demo para explorar la plataforma
+    sin registro. El usuario demo tiene permisos de solo lectura.
+    """
+    demo_user = UserResponse(
+        id="00000000-0000-0000-0000-000000000001",
+        email="demo@nexus.local",
+        full_name="Usuario Demo",
+        role=UserRole.VIEWER.value,
+        status=UserStatus.ACTIVE.value,
+        email_verified=True,
+        created_at="2024-01-01T00:00:00",
+    )
+
+    # Token con claim especial is_demo=true
+    access_token = create_access_token(
+        {
+            "sub": demo_user.email,
+            "is_demo": True,
+            "role": demo_user.role,
+        },
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+
+    return DemoUserResponse(
+        access_token=access_token,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        user=demo_user,
+    )
+
+
 @router.get("/me", response_model=UserResponse)
 async def me(current_user: User = Depends(get_current_user)) -> UserResponse:
     """Perfil del usuario autenticado."""
@@ -227,41 +267,6 @@ async def me(current_user: User = Depends(get_current_user)) -> UserResponse:
         status=current_user.status.value,
         email_verified=current_user.email_verified,
         created_at=current_user.created_at.isoformat(),
-    )
-
-
-@router.post("/demo", response_model=DemoUserResponse)
-async def demo_login() -> DemoUserResponse:
-    """Acceso como invitado (demo).
-    
-    Genera un token JWT con claims de demo para explorar la plataforma
-    sin registro. El usuario demo tiene permisos de solo lectura.
-    """
-    # Usuario demo predefinido
-    demo_user = UserResponse(
-        id="00000000-0000-0000-0000-000000000001",
-        email="demo@nexus.local",
-        full_name="Usuario Demo",
-        role=UserRole.VIEWER.value,
-        status=UserStatus.ACTIVE.value,
-        email_verified=True,
-        created_at="2024-01-01T00:00:00",
-    )
-    
-    # Token con claim especial is_demo=true
-    access_token = create_access_token(
-        {
-            "sub": demo_user.email,
-            "is_demo": True,
-            "role": demo_user.role,
-        },
-        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-    )
-    
-    return DemoUserResponse(
-        access_token=access_token,
-        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        user=demo_user,
     )
 
 

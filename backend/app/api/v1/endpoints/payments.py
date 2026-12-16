@@ -20,7 +20,7 @@ from app.models.payment import (
     ReconciliationStatus,
 )
 from app.models.user import User
-from app.api.v1.endpoints.auth import get_current_user
+from app.api.v1.endpoints.auth import get_current_user, require_not_demo
 
 router = APIRouter()
 
@@ -217,7 +217,7 @@ async def get_pey_service():
 @router.post("/cobros", response_model=PaymentRequestResponse, status_code=status.HTTP_201_CREATED)
 async def create_cobro(
     payment_data: PaymentRequestCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_not_demo),
     db: AsyncSession = Depends(get_db),
 ):
     """Create a new payment request (cobro) via Pey/CoDi."""

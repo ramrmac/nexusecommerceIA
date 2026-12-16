@@ -1,0 +1,65 @@
+# ─────────────────────────────────────────────────────────────
+# STAGE 1: Base - Python 3.11 slim
+# ─────────────────────────────────────────────────────────────
+FROM python:3.11-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Dependencias del sistema para psycopg2, bcrypt, etc.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# ─────────────────────────────────────────────────────────────
+# STAGE 2: Dependencies - Poetry install
+# ─────────────────────────────────────────────────────────────
+FROM base AS deps
+
+RUN pip install --no-cache-dir poetry==1.8.3
+
+COPY pyproject.toml poetry.lock ./
+RUN poetry config virtualenvs.create false \
+    && poetry install --no-dev --no-interaction --no-ansi
+
+# ─────────────────────────────────────────────────────────────
+# STAGE 3: Development - Con hot reload
+# ─────────────────────────────────────────────────────────────
+FROM deps AS development
+
+RUN poetry install --with dev --no-interaction --no-ansi
+
+COPY backend ./backend
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+# ─────────────────────────────────────────────────────────────
+# STAGE 4: Production - Optimizado
+# ─────────────────────────────────────────────────────────────
+FROM deps AS production
+
+# Usuario no-root para seguridad
+RUN addgroup --system --gid 1001 appgroup \
+    && adduser --system --uid 1001 --ingroup appgroup --home /app appuser
+
+COPY backend ./backend
+
+# Cambiar ownership
+RUN chown -R appuser:appgroup /app
+
+USER appuser
+
+EXPOSE 8000
+
+# Health check interno
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD wget -q --spider http://localhost:8000/health/ready || exit 1
+
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"]
