@@ -1,6 +1,8 @@
 """Nexus Affiliate Commerce AI - FastAPI Application."""
 
 import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 from typing import Dict, Any
 
@@ -61,6 +63,43 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # Middleware de ID de correlación y registro de solicitudes
+    @app.middleware("http")
+    async def correlation_and_logging_middleware(request: Request, call_next):
+        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        request.state.request_id = request_id
+        start = time.time()
+        logger.info(
+            "request_start request_id=%s method=%s path=%s",
+            request_id,
+            request.method,
+            request.url.path,
+        )
+        try:
+            response = await call_next(request)
+            duration_ms = int((time.time() - start) * 1000)
+            response.headers["X-Request-ID"] = request_id
+            logger.info(
+                "request_end request_id=%s method=%s path=%s status=%s duration_ms=%s",
+                request_id,
+                request.method,
+                request.url.path,
+                response.status_code,
+                duration_ms,
+            )
+            return response
+        except Exception as exc:
+            duration_ms = int((time.time() - start) * 1000)
+            logger.exception(
+                "request_error request_id=%s method=%s path=%s duration_ms=%s error=%s",
+                request_id,
+                request.method,
+                request.url.path,
+                duration_ms,
+                exc,
+            )
+            raise
 
     # Custom OpenAPI
     def custom_openapi():

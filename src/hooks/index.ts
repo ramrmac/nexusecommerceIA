@@ -157,7 +157,8 @@ export function useAsync<T, Args extends unknown[]>(
 
   useEffect(() => {
     if (immediate) {
-      execute();
+      // Ejecución inmediata sin argumentos: Args se resuelve en el sitio de llamada.
+      void execute(...([] as unknown as Args));
     }
   }, [execute, immediate]);
 

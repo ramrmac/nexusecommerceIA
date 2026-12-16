@@ -128,7 +128,7 @@ export function DataTable<T>({
     sortOrder: sort.initialSortOrder || 'asc',
   } : undefined);
 
-  const { page, pageSize, total, totalPages, setPage, setPageSize, setTotal, hasNext, hasPrev } = usePagination(
+  const { page, pageSize, total, totalPages, setPage, setPageSize, hasNext, hasPrev } = usePagination(
     pagination?.pageSize
   );
 

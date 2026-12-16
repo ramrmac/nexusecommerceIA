@@ -13,6 +13,7 @@ from app.models.base import BaseModel
 
 if TYPE_CHECKING:
     from app.models.sales import Campaign, LandingPage, Lead, Contact, Conversation
+    from app.models.offer import Offer
 
 
 class PipelineStage(str, enum.Enum):
@@ -261,6 +262,7 @@ class Campaign(BaseModel):
     created_by: Mapped["User"] = relationship("User")
     leads: Mapped[List["Lead"]] = relationship("Lead", back_populates="campaign")
     landing_pages: Mapped[List["LandingPage"]] = relationship("LandingPage", back_populates="campaign")
+    offers: Mapped[List["Offer"]] = relationship("Offer", back_populates="campaign")
 
 
 class LandingPageStatus(str, enum.Enum):

@@ -1,385 +1,198 @@
-"""Market Intelligence endpoints."""
+"""Endpoints de Inteligencia de Mercado (NEXUS-005 Fase A)."""
 
-from typing import Annotated, List, Optional
+import enum
+from typing import List, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from pydantic import BaseModel, HttpUrl
-from sqlalchemy import select, func
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.models.market import (
-    MarketOpportunity,
-    MarketOpportunityStatus,
-    CompetitionLevel,
-    AffiliateNetwork,
-    AffiliateNetworkType,
-    Product,
-    ProductStatus,
-)
 from app.models.user import User
 from app.api.v1.endpoints.auth import get_current_user
+from app.services.market_service import market_service
 
-router = APIRouter()
 
-
-# Market Opportunity Schemas
-class MarketOpportunityCreate(BaseModel):
-    name: str
-    category: str
-    subcategory: str | None = None
-    demand_score: float = 0.0
-    search_volume: int | None = None
-    trend_direction: str = "stable"
-    seasonality_data: dict = {}
-    competition_level: CompetitionLevel = CompetitionLevel.MEDIUM
-    competitor_count: int | None = None
-    top_competitors: List[dict] = []
-    opportunity_score: float = 0.0
-    profit_potential: float | None = None
-    entry_barriers: List[str] = []
-    recommendations: List[str] = []
-    source: str
-    source_url: HttpUrl | None = None
+class ResearchCreate(BaseModel):
+    title: str
+    objective: str
+    niche_category: str
+    subcategory: Optional[str] = None
+    source_type: str = "user"
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
     source_data: dict = {}
+    findings: dict = {}
+    confidence_score: float = 0.0
+    declared_search_volume: Optional[int] = None
+    declared_demand_score: Optional[float] = None
 
 
-class MarketOpportunityUpdate(BaseModel):
-    name: str | None = None
-    category: str | None = None
-    subcategory: str | None = None
-    demand_score: float | None = None
-    search_volume: int | None = None
-    trend_direction: str | None = None
-    seasonality_data: dict | None = None
-    competition_level: CompetitionLevel | None = None
-    competitor_count: int | None = None
-    top_competitors: List[dict] | None = None
-    opportunity_score: float | None = None
-    profit_potential: float | None = None
-    entry_barriers: List[str] | None = None
-    recommendations: List[str] | None = None
-    status: MarketOpportunityStatus | None = None
-    last_analyzed_at: str | None = None
-
-
-class MarketOpportunityResponse(BaseModel):
+class ResearchResponse(BaseModel):
     id: str
-    name: str
-    slug: str
-    category: str
-    subcategory: str | None
-    demand_score: float
-    search_volume: int | None
-    trend_direction: str
-    seasonality_data: dict
-    competition_level: str
-    competitor_count: int | None
-    top_competitors: List[dict]
-    opportunity_score: float
-    profit_potential: float | None
-    entry_barriers: List[str]
-    recommendations: List[str]
-    source: str
-    source_url: str | None
+    title: str
+    objective: str
+    niche_category: str
+    subcategory: Optional[str]
+    source_type: str
+    source_name: Optional[str]
+    source_url: Optional[str]
     source_data: dict
-    last_analyzed_at: str | None
+    findings: dict
+    confidence_score: float
     status: str
+    declared_search_volume: Optional[int]
+    declared_demand_score: Optional[float]
     created_at: str
-    updated_at: str
+    updated_at: Optional[str]
+    completed_at: Optional[str]
+    workspace_id: str
+    created_by_id: str
+    related_opportunity_id: Optional[str]
 
     class Config:
         from_attributes = True
 
 
-class PaginatedMarketOpportunities(BaseModel):
-    items: List[MarketOpportunityResponse]
-    total: int
-    page: int
-    page_size: int
-    total_pages: int
+class ResearchComplete(BaseModel):
+    findings: Optional[dict] = None
+    confidence_score: Optional[float] = None
+    status: str = "completed"
 
 
-@router.get("/opportunities", response_model=PaginatedMarketOpportunities)
-async def list_market_opportunities(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
-    category: str | None = Query(None),
-    competition: CompetitionLevel | None = Query(None),
-    status: MarketOpportunityStatus | None = Query(None),
-    min_score: float | None = Query(None),
-    search: str | None = Query(None),
-):
-    """List market opportunities."""
-    workspace_id = current_user.workspaces[0].id if current_user.workspaces else None
-    if not workspace_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User must belong to a workspace",
-        )
+class ResearchLinkOpportunity(BaseModel):
+    opportunity_id: UUID
 
-    query = select(MarketOpportunity).where(MarketOpportunity.workspace_id == workspace_id)
 
-    if category:
-        query = query.where(MarketOpportunity.category == category)
-    if competition:
-        query = query.where(MarketOpportunity.competition_level == competition)
-    if status:
-        query = query.where(MarketOpportunity.status == status)
-    if min_score:
-        query = query.where(MarketOpportunity.opportunity_score >= min_score)
-    if search:
-        query = query.where(
-            (MarketOpportunity.name.ilike(f"%{search}%")) |
-            (MarketOpportunity.category.ilike(f"%{search}%"))
-        )
+router = APIRouter()
 
-    # Count total
-    count_query = select(func.count()).select_from(query.subquery())
-    total = await db.scalar(count_query) or 0
 
-    # Paginate
-    query = query.offset((page - 1) * page_size).limit(page_size).order_by(MarketOpportunity.opportunity_score.desc())
-    result = await db.execute(query)
-    opportunities = result.scalars().all()
-
-    return PaginatedMarketOpportunities(
-        items=[
-            MarketOpportunityResponse(
-                id=str(o.id),
-                name=o.name,
-                slug=o.slug,
-                category=o.category,
-                subcategory=o.subcategory,
-                demand_score=o.demand_score,
-                search_volume=o.search_volume,
-                trend_direction=o.trend_direction,
-                seasonality_data=o.seasonality_data,
-                competition_level=o.competition_level.value,
-                competitor_count=o.competitor_count,
-                top_competitors=o.top_competitors,
-                opportunity_score=o.opportunity_score,
-                profit_potential=o.profit_potential,
-                entry_barriers=o.entry_barriers,
-                recommendations=o.recommendations,
-                source=o.source,
-                source_url=str(o.source_url) if o.source_url else None,
-                source_data=o.source_data,
-                last_analyzed_at=o.last_analyzed_at.isoformat() if o.last_analyzed_at else None,
-                status=o.status.value,
-                created_at=o.created_at.isoformat(),
-                updated_at=o.updated_at.isoformat(),
-            )
-            for o in opportunities
-        ],
-        total=total,
-        page=page,
-        page_size=page_size,
-        total_pages=(total + page_size - 1) // page_size,
+def _to_response(r) -> ResearchResponse:
+    return ResearchResponse(
+        id=str(r.id),
+        title=r.title,
+        objective=r.objective,
+        niche_category=r.niche_category,
+        subcategory=r.subcategory,
+        source_type=r.source_type.value,
+        source_name=r.source_name,
+        source_url=r.source_url,
+        source_data=r.source_data,
+        findings=r.findings,
+        confidence_score=r.confidence_score,
+        status=r.status.value,
+        declared_search_volume=r.declared_search_volume,
+        declared_demand_score=r.declared_demand_score,
+        created_at=r.created_at.isoformat() if r.created_at else None,
+        updated_at=r.updated_at.isoformat() if r.updated_at else None,
+        completed_at=r.completed_at.isoformat() if r.completed_at else None,
+        workspace_id=str(r.workspace_id),
+        created_by_id=str(r.created_by_id),
+        related_opportunity_id=str(r.related_opportunity_id) if r.related_opportunity_id else None,
     )
 
 
-@router.post("/opportunities", response_model=MarketOpportunityResponse, status_code=status.HTTP_201_CREATED)
-async def create_market_opportunity(
-    opportunity_data: MarketOpportunityCreate,
+@router.post("/research", response_model=ResearchResponse, status_code=status.HTTP_201_CREATED)
+async def create_research(
+    data: ResearchCreate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Create a new market opportunity."""
-    workspace_id = current_user.workspaces[0].id if current_user.workspaces else None
-    if not workspace_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User must belong to a workspace",
-        )
-
-    # Generate slug
-    import re
-    slug = re.sub(r'[^a-z0-9]+', '-', opportunity_data.name.lower()).strip('-')
-    # Ensure uniqueness
-    base_slug = slug
-    counter = 1
-    while True:
-        result = await db.execute(
-            select(MarketOpportunity).where(
-                MarketOpportunity.slug == slug,
-                MarketOpportunity.workspace_id == workspace_id
-            )
-        )
-        if not result.scalar_one_or_none():
-            break
-        slug = f"{base_slug}-{counter}"
-        counter += 1
-
-    opportunity = MarketOpportunity(
-        **opportunity_data.model_dump(exclude={"source_url"}),
-        slug=slug,
-        source_url=str(opportunity_data.source_url) if opportunity_data.source_url else None,
-        workspace_id=workspace_id,
+    if not current_user.workspaces:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario sin espacio de trabajo")
+    research = await market_service.create_research(
+        db,
+        title=data.title,
+        objective=data.objective,
+        niche_category=data.niche_category,
+        source_type=data.source_type,
+        created_by=current_user,
+        workspace_id=current_user.workspaces[0].id,
+        subcategory=data.subcategory,
+        source_name=data.source_name,
+        source_url=data.source_url,
+        source_data=data.source_data,
+        findings=data.findings,
+        confidence_score=data.confidence_score,
+        declared_search_volume=data.declared_search_volume,
+        declared_demand_score=data.declared_demand_score,
     )
-    db.add(opportunity)
-    await db.commit()
-    await db.refresh(opportunity)
-
-    return MarketOpportunityResponse(
-        id=str(opportunity.id),
-        name=opportunity.name,
-        slug=opportunity.slug,
-        category=opportunity.category,
-        subcategory=opportunity.subcategory,
-        demand_score=opportunity.demand_score,
-        search_volume=opportunity.search_volume,
-        trend_direction=opportunity.trend_direction,
-        seasonality_data=opportunity.seasonality_data,
-        competition_level=opportunity.competition_level.value,
-        competitor_count=opportunity.competitor_count,
-        top_competitors=opportunity.top_competitors,
-        opportunity_score=opportunity.opportunity_score,
-        profit_potential=opportunity.profit_potential,
-        entry_barriers=opportunity.entry_barriers,
-        recommendations=opportunity.recommendations,
-        source=opportunity.source,
-        source_url=str(opportunity.source_url) if opportunity.source_url else None,
-        source_data=opportunity.source_data,
-        last_analyzed_at=opportunity.last_analyzed_at.isoformat() if opportunity.last_analyzed_at else None,
-        status=opportunity.status.value,
-        created_at=opportunity.created_at.isoformat(),
-        updated_at=opportunity.updated_at.isoformat(),
-    )
+    return _to_response(research)
 
 
-@router.get("/opportunities/{opportunity_id}", response_model=MarketOpportunityResponse)
-async def get_market_opportunity(
-    opportunity_id: str,
+@router.get("/research", response_model=List[ResearchResponse])
+async def list_research(
+    status: Optional[str] = Query(None),
+    niche_category: Optional[str] = Query(None),
+    source_type: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get a specific market opportunity."""
-    from uuid import UUID
-    workspace_id = current_user.workspaces[0].id if current_user.workspaces else None
-    result = await db.execute(
-        select(MarketOpportunity).where(
-            MarketOpportunity.id == UUID(opportunity_id),
-            MarketOpportunity.workspace_id == workspace_id
-        )
+    if not current_user.workspaces:
+        return []
+    research_list = await market_service.list_research(
+        db,
+        workspace_id=current_user.workspaces[0].id,
+        status=status,
+        niche_category=niche_category,
+        source_type=source_type,
+        limit=limit,
     )
-    opportunity = result.scalar_one_or_none()
-    if not opportunity:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Market opportunity not found",
-        )
-
-    return MarketOpportunityResponse(
-        id=str(opportunity.id),
-        name=opportunity.name,
-        slug=opportunity.slug,
-        category=opportunity.category,
-        subcategory=opportunity.subcategory,
-        demand_score=opportunity.demand_score,
-        search_volume=opportunity.search_volume,
-        trend_direction=opportunity.trend_direction,
-        seasonality_data=opportunity.seasonality_data,
-        competition_level=opportunity.competition_level.value,
-        competitor_count=opportunity.competitor_count,
-        top_competitors=opportunity.top_competitors,
-        opportunity_score=opportunity.opportunity_score,
-        profit_potential=opportunity.profit_potential,
-        entry_barriers=opportunity.entry_barriers,
-        recommendations=opportunity.recommendations,
-        source=opportunity.source,
-        source_url=str(opportunity.source_url) if opportunity.source_url else None,
-        source_data=opportunity.source_data,
-        last_analyzed_at=opportunity.last_analyzed_at.isoformat() if opportunity.last_analyzed_at else None,
-        status=opportunity.status.value,
-        created_at=opportunity.created_at.isoformat(),
-        updated_at=opportunity.updated_at.isoformat(),
-    )
+    return [_to_response(r) for r in research_list]
 
 
-@router.patch("/opportunities/{opportunity_id}", response_model=MarketOpportunityResponse)
-async def update_market_opportunity(
-    opportunity_id: str,
-    opportunity_data: MarketOpportunityUpdate,
+@router.get("/research/{research_id}", response_model=ResearchResponse)
+async def get_research(
+    research_id: UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update a market opportunity."""
-    from uuid import UUID
-    workspace_id = current_user.workspaces[0].id if current_user.workspaces else None
-    result = await db.execute(
-        select(MarketOpportunity).where(
-            MarketOpportunity.id == UUID(opportunity_id),
-            MarketOpportunity.workspace_id == workspace_id
-        )
+    if not current_user.workspaces:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario sin espacio de trabajo")
+    research = await market_service.get_research(
+        db, research_id, current_user.workspaces[0].id
     )
-    opportunity = result.scalar_one_or_none()
-    if not opportunity:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Market opportunity not found",
-        )
-
-    update_data = opportunity_data.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        if field == "last_analyzed_at" and value:
-            from datetime import datetime
-            value = datetime.fromisoformat(value)
-        setattr(opportunity, field, value)
-
-    await db.commit()
-    await db.refresh(opportunity)
-
-    return MarketOpportunityResponse(
-        id=str(opportunity.id),
-        name=opportunity.name,
-        slug=opportunity.slug,
-        category=opportunity.category,
-        subcategory=opportunity.subcategory,
-        demand_score=opportunity.demand_score,
-        search_volume=opportunity.search_volume,
-        trend_direction=opportunity.trend_direction,
-        seasonality_data=opportunity.seasonality_data,
-        competition_level=opportunity.competition_level.value,
-        competitor_count=opportunity.competitor_count,
-        top_competitors=opportunity.top_competitors,
-        opportunity_score=opportunity.opportunity_score,
-        profit_potential=opportunity.profit_potential,
-        entry_barriers=opportunity.entry_barriers,
-        recommendations=opportunity.recommendations,
-        source=opportunity.source,
-        source_url=str(opportunity.source_url) if opportunity.source_url else None,
-        source_data=opportunity.source_data,
-        last_analyzed_at=opportunity.last_analyzed_at.isoformat() if opportunity.last_analyzed_at else None,
-        status=opportunity.status.value,
-        created_at=opportunity.created_at.isoformat(),
-        updated_at=opportunity.updated_at.isoformat(),
-    )
+    if not research:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Investigación no encontrada")
+    return _to_response(research)
 
 
-@router.delete("/opportunities/{opportunity_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_market_opportunity(
-    opportunity_id: str,
+@router.patch("/research/{research_id}", response_model=ResearchResponse)
+async def complete_research(
+    research_id: UUID,
+    data: ResearchComplete,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete a market opportunity."""
-    from uuid import UUID
-    workspace_id = current_user.workspaces[0].id if current_user.workspaces else None
-    result = await db.execute(
-        select(MarketOpportunity).where(
-            MarketOpportunity.id == UUID(opportunity_id),
-            MarketOpportunity.workspace_id == workspace_id
-        )
+    if not current_user.workspaces:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario sin espacio de trabajo")
+    research = await market_service.complete_research(
+        db,
+        research_id,
+        current_user.workspaces[0].id,
+        findings=data.findings,
+        confidence_score=data.confidence_score,
+        status=data.status,
     )
-    opportunity = result.scalar_one_or_none()
-    if not opportunity:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Market opportunity not found",
-        )
+    if not research:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Investigación no encontrada")
+    return _to_response(research)
 
-    await db.delete(opportunity)
-    await db.commit()
+
+@router.post("/research/{research_id}/opportunity", response_model=ResearchResponse)
+async def link_opportunity(
+    research_id: UUID,
+    data: ResearchLinkOpportunity,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not current_user.workspaces:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario sin espacio de trabajo")
+    research = await market_service.link_opportunity(
+        db, research_id, current_user.workspaces[0].id, data.opportunity_id
+    )
+    if not research:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Investigación u oportunidad no encontrada")
+    return _to_response(research)

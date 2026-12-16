@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import List, Optional
 from pydantic_settings import BaseSettings
-from pydantic import Field
+from pydantic import Field, model_validator
 
 
 class Settings(BaseSettings):
@@ -55,13 +55,27 @@ class Settings(BaseSettings):
     # CVA/Obsidian
     CVA_VAULT_PATH: Optional[str] = None
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = True
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> "Settings":
+        """Rechaza el arranque en producción con secretos predeterminados/inseguros."""
+        if self.ENVIRONMENT == "production":
+            default_secret = "dev-secret-key-change-in-production"
+            if self.SECRET_KEY == default_secret:
+                raise ValueError(
+                    "SECRET_KEY no puede ser el valor predeterminado de desarrollo "
+                    "en entorno de producción. Configura una SECRET_KEY segura."
+                )
+        return self
+
+    model_config = {
+        "env_file": ".env",
+        "env_file_encoding": "utf-8",
+        "case_sensitive": True,
+        "extra": "ignore",
+    }
 
 
 @lru_cache()
 def get_settings() -> Settings:
-    """Get cached settings instance."""
+    """Get settings instance."""
     return Settings()

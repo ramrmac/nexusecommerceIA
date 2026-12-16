@@ -109,7 +109,9 @@ class Agent(BaseModel):
         foreign_keys="AgentCollaboration.to_agent_id",
         back_populates="to_agent",
     )
-    tasks: Mapped[List["AgentTask"]] = relationship("AgentTask", back_populates="agent")
+    tasks: Mapped[List["AgentTask"]] = relationship(
+        "AgentTask", foreign_keys="AgentTask.agent_id", back_populates="agent"
+    )
 
 
 class AgentTaskStatus(str, enum.Enum):
@@ -167,7 +169,9 @@ class AgentTask(BaseModel):
 
     # Relationships
     agent_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("agents.id"), nullable=False, index=True)
-    agent: Mapped["Agent"] = relationship("Agent", back_populates="tasks")
+    agent: Mapped["Agent"] = relationship(
+        "Agent", foreign_keys=[agent_id], back_populates="tasks"
+    )
     workspace_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("workspaces.id"), nullable=False)
     workspace: Mapped["Workspace"] = relationship("Workspace")
     parent_task: Mapped[Optional["AgentTask"]] = relationship("AgentTask", back_populates="sub_tasks", remote_side="AgentTask.id")

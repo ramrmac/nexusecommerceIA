@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status, Header
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.database import get_db
@@ -74,7 +75,9 @@ async def pey_webhook(
     # Determine workspace (in real implementation, from merchant_account in payload)
     # For now, use first workspace or require header
     workspace_id = None
-    result = await db.execute(select(User).limit(1))
+    result = await db.execute(
+        select(User).limit(1).options(selectinload(User.workspaces))
+    )
     user = result.scalar_one_or_none()
     if user and user.workspaces:
         workspace_id = user.workspaces[0].id
@@ -271,7 +274,9 @@ async def affiliate_webhook(
     from app.models.payment import WebhookEvent, WebhookEventStatus, PaymentProvider
     from app.models.user import User
 
-    result = await db.execute(select(User).limit(1))
+    result = await db.execute(
+        select(User).limit(1).options(selectinload(User.workspaces))
+    )
     user = result.scalar_one_or_none()
     workspace_id = user.workspaces[0].id if user and user.workspaces else None
 

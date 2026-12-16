@@ -1,6 +1,6 @@
 // Nexus Affiliate Commerce AI - Dashboard Page
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { clsx } from 'clsx';
 import { Button } from '../components/ui/Button';
 import { KpiCard } from '../components/ui/KpiCard';
@@ -180,6 +180,12 @@ export function Dashboard() {
             Actualizar
           </Button>
         </div>
+      </div>
+
+      {/* Origen de datos */}
+      <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-surface-container-high border border-outline-variant text-on-surface-variant">
+        <span className="material-symbols-outlined text-sm">description</span>
+        <span className="font-body text-body-sm font-medium">Datos simulados (modo demo)</span>
       </div>
 
       {/* KPIs Grid */}

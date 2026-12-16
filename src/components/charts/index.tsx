@@ -1,6 +1,6 @@
 // Nexus Affiliate Commerce AI - Chart Components
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import {
   LineChart,
   Line,
@@ -13,14 +13,28 @@ import {
   Cell,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   Legend,
   ResponsiveContainer,
+  CartesianGrid,
   ComposedChart,
+  type TooltipPayloadEntry,
+  type TooltipPayload,
 } from 'recharts';
 import { clsx } from 'clsx';
 import type { TimeSeriesData, TimeSeriesPoint } from '../../types';
+
+// Helper para formateadores de tooltip de recharts.
+// Nota: recharts v3 tiene sobrecargas de tipo incompletas en el prop `formatter`.
+// Se usa un type assertion controlado basado en el tipo real de recharts,
+// sin desactivar el sistema de tipos global.
+const tooltipFormatter2 = (fn: (value: number, name: string) => string): NonNullable<React.ComponentProps<typeof Tooltip>['formatter']> =>
+  ((value: number, name: string, _payload: TooltipPayloadEntry, _index: number, _data: TooltipPayload) => fn(value, name)) as any;
+
+const tooltipFormatter1 = (fn: (value: number) => string): NonNullable<React.ComponentProps<typeof Tooltip>['formatter']> =>
+  ((value: number, _payload: TooltipPayloadEntry, _index: number, _data: TooltipPayload) => fn(value)) as any;
+
+
 
 // Colores del sistema de diseño
 const CHART_COLORS = {
@@ -71,10 +85,7 @@ const axisLineStyle = {
   stroke: CHART_COLORS.outlineVariant,
 };
 
-const gridLineStyle = {
-  stroke: CHART_COLORS.outlineVariant,
-  strokeDasharray: '4 4',
-};
+
 
 // ============================================
 // LineChart - Series temporales
@@ -163,7 +174,7 @@ export function LineChartComponent({
             <Tooltip
               contentStyle={tooltipStyle}
               labelFormatter={(value) => new Date(value).toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit' })}
-              formatter={(value: number, name: string) => [value.toLocaleString('es-MX'), name]}
+              formatter={tooltipFormatter2((value, name) => `${value.toLocaleString('es-MX')} ${name}`)} 
             />
           )}
           {showLegend && (
@@ -188,7 +199,7 @@ export function LineChartComponent({
               activeDot={activeDot ? { r: 6, strokeWidth: 2 } : false}
               isAnimationActive={true}
               animationDuration={800}
-              animationEasing="easeOut"
+              animationEasing="ease-out"
             />
           ))}
         </LineChart>
@@ -280,7 +291,7 @@ export function AreaChartComponent({
             <Tooltip
               contentStyle={tooltipStyle}
               labelFormatter={(value) => new Date(value).toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit' })}
-              formatter={(value: number, name: string) => [value.toLocaleString('es-MX'), name]}
+              formatter={tooltipFormatter2((value, name) => `${value.toLocaleString('es-MX')} ${name}`)} 
             />
           )}
           {showLegend && (
@@ -304,7 +315,7 @@ export function AreaChartComponent({
               strokeWidth={2}
               isAnimationActive={true}
               animationDuration={800}
-              animationEasing="easeOut"
+              animationEasing="ease-out"
               stackId={stacked ? 'stack' : undefined}
             />
           ))}
@@ -368,7 +379,7 @@ export function BarChartComponent({
             {showTooltip && (
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={(value: number) => [value.toLocaleString('es-MX'), '']}
+                formatter={tooltipFormatter1((value) => value.toLocaleString('es-MX'))}
               />
             )}
             {data.map((item, index) => (
@@ -380,7 +391,7 @@ export function BarChartComponent({
                 radius={[0, 6, 6, 0]}
                 isAnimationActive={true}
                 animationDuration={800}
-                animationEasing="easeOut"
+                animationEasing="ease-out"
                 stackId={stacked ? 'stack' : undefined}
               />
             ))}
@@ -413,7 +424,7 @@ export function BarChartComponent({
             {showTooltip && (
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={(value: number) => [value.toLocaleString('es-MX'), '']}
+                formatter={tooltipFormatter1((value) => value.toLocaleString('es-MX'))}
               />
             )}
             {data.map((item, index) => (
@@ -425,7 +436,7 @@ export function BarChartComponent({
                 radius={[6, 6, 0, 0]}
                 isAnimationActive={true}
                 animationDuration={800}
-                animationEasing="easeOut"
+                animationEasing="ease-out"
                 stackId={stacked ? 'stack' : undefined}
               />
             ))}
@@ -493,11 +504,11 @@ export function PieChartComponent({
             paddingAngle={2}
             dataKey="value"
             nameKey="name"
-            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(1)}%`}
+            label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(1)}%`}
             labelLine={false}
             isAnimationActive={true}
             animationDuration={800}
-            animationEasing="easeOut"
+            animationEasing="ease-out"
           >
             {data.map((item, index) => (
               <Cell key={item.name} fill={item.color || COLORS[index % COLORS.length]} />
@@ -506,10 +517,7 @@ export function PieChartComponent({
           {showTooltip && (
             <Tooltip
               contentStyle={tooltipStyle}
-              formatter={(value: number, name: string) => [
-                value.toLocaleString('es-MX'),
-                labelFormatter ? labelFormatter(value, name) : name,
-              ]}
+              formatter={tooltipFormatter2((value, name) => `${value.toLocaleString('es-MX')} ${labelFormatter ? labelFormatter(value, name) : name}`)} 
             />
           )}
           {showLegend && (
@@ -681,7 +689,8 @@ export function ComposedChartComponent({
             <Tooltip
               contentStyle={tooltipStyle}
               labelFormatter={(value) => new Date(value).toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit' })}
-              formatter={(value: number, name: string) => [value.toLocaleString('es-MX'), name]}
+              formatter={(value: number, name: string): string =>
+                `${value.toLocaleString('es-MX')} ${name}`}
             />
           )}
           {showLegend && (

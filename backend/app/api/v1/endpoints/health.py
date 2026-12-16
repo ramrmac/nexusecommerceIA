@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from app.core.database import get_db
 from app.core.config import get_settings
+from app.services.ollama import ollama_client
 
 router = APIRouter()
 settings = get_settings()
@@ -48,13 +49,35 @@ async def readiness_check(db: AsyncSession = Depends(get_db)):
     except Exception as e:
         checks["database"] = f"error: {e}"
 
-    # TODO: Add Redis, Ollama, Pey API checks when configured
+    # Ollama
+    try:
+        ollama_ok = await ollama_client.is_available()
+        checks["ollama"] = "ok" if ollama_ok else "disconnected"
+    except Exception as e:
+        checks["ollama"] = f"error: {e}"
 
     all_healthy = all(v == "ok" for v in checks.values())
 
     return {
         "ready": all_healthy,
         "checks": checks,
+    }
+
+
+@router.get("/ollama")
+async def health_check_ollama():
+    """Estado del servicio Ollama (degradado si no responde)."""
+    available = await ollama_client.is_available()
+    models = []
+    if available:
+        try:
+            models = await ollama_client.available_models()
+        except Exception:
+            models = []
+    return {
+        "available": available,
+        "default_model": ollama_client.default_model,
+        "models": models,
     }
 
 

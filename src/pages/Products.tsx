@@ -9,13 +9,31 @@ import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { CardSkeleton } from '../components/ui/States';
 import { getMockAffiliateProducts, getMockAffiliateNetworks } from '../services/mockData';
 import { formatMoney } from '../utils/formatters';
+import { apiClient } from '../services/apiClient';
 import type { AffiliateProduct, AffiliateNetwork } from '../types';
 import type { Column } from '../components/ui/DataTable';
+
+type BackendProduct = {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  currency: string;
+  commission_rate: number;
+  category: string;
+  status: string;
+  network: string;
+};
+
+type DataOrigin = 'real' | 'mock';
 
 export function Products() {
   const [products, setProducts] = useState<AffiliateProduct[]>([]);
   const [networks, setNetworks] = useState<AffiliateNetwork[]>([]);
+  const [backendProducts, setBackendProducts] = useState<BackendProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dataOrigin, setDataOrigin] = useState<DataOrigin>('mock');
+  const [backendError, setBackendError] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<AffiliateProduct | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'table' | 'comparison'>('grid');
@@ -27,13 +45,33 @@ export function Products() {
   const [maxPrice, setMaxPrice] = useState(10000);
 
   React.useEffect(() => {
-    setLoading(true);
-    const timer = setTimeout(() => {
-      setProducts(getMockAffiliateProducts());
-      setNetworks(getMockAffiliateNetworks());
-      setLoading(false);
-    }, 300);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setBackendError(null);
+      if (apiClient.isMockMode()) {
+        setDataOrigin('mock');
+        setProducts(getMockAffiliateProducts());
+        setNetworks(getMockAffiliateNetworks());
+        setLoading(false);
+        return;
+      }
+      setDataOrigin('real');
+      try {
+        const response = await apiClient.get<{ products: BackendProduct[]; total: number }>('/products');
+        if (!cancelled) {
+          setBackendProducts(response.products || []);
+          setLoading(false);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setBackendError(error instanceof Error ? error.message : 'Error cargando productos');
+          setLoading(false);
+        }
+      }
+    };
+    load();
+    return () => { cancelled = true; };
   }, []);
 
   const filteredProducts = useMemo(() => {
@@ -184,6 +222,22 @@ export function Products() {
         </div>
       </div>
 
+      {/* Origen de datos */}
+      <div className={`flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md ${
+        dataOrigin === 'real'
+          ? 'bg-success-container/10 border border-success text-success'
+          : 'bg-surface-container-high border border-outline-variant text-on-surface-variant'
+      }`}>
+        <span className="material-symbols-outlined text-sm">
+          {dataOrigin === 'real' ? 'public' : 'description'}
+        </span>
+        <span className="font-body text-body-sm font-medium">
+          {dataOrigin === 'real'
+            ? 'Datos reales del backend (API)'
+            : 'Datos simulados (modo demo)'}
+        </span>
+      </div>
+
       {/* View Mode Toggle & Comparison Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm border border-outline-variant rounded-md overflow-hidden">
@@ -259,10 +313,47 @@ export function Products() {
 
       {/* Results */}
       <div className="flex items-center justify-between mb-gutter-md">
-        <span className="font-body text-body-sm text-on-surface-variant">{filteredProducts.length} productos encontrados</span>
+        <span className="font-body text-body-sm text-on-surface-variant">
+          {dataOrigin === 'real' ? backendProducts.length : filteredProducts.length} productos encontrados
+        </span>
       </div>
 
-      {viewMode === 'grid' ? (
+      {dataOrigin === 'real' ? (
+        backendError ? (
+          <div className="card-elevated p-gutter-md bg-error-container/10 border border-error text-error rounded-md">
+            <p className="font-body text-body-md">{backendError}</p>
+          </div>
+        ) : (
+          <div className="card-elevated p-gutter-md">
+            <table className="min-w-full table-auto border-collapse border border-outline-variant">
+            <thead>
+              <tr className="text-on-surface-variant border-b border-outline-variant">
+                <th className="text-left p-gutter-sm">Producto</th>
+                <th className="text-right p-gutter-sm">Precio</th>
+                <th className="text-left p-gutter-sm">Categoría</th>
+                <th className="text-left p-gutter-sm">Red</th>
+                <th className="text-right p-gutter-sm">Comisión</th>
+              </tr>
+            </thead>
+            <tbody>
+              {backendProducts.map((p) => (
+                <tr key={p.id} className="border-b border-outline-variant/50 hover:bg-surface-container-high/50 transition-colors">
+                  <td className="p-gutter-sm font-medium truncate max-w-xs">{p.name}</td>
+                  <td className="text-right p-gutter-sm">
+                    {p.price.toLocaleString('es-MX', { style: 'currency', currency: p.currency })}
+                  </td>
+                  <td className="p-gutter-sm">{p.category}</td>
+                  <td className="p-gutter-sm">{p.network}</td>
+                  <td className="text-right p-gutter-sm">{p.commission_rate}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+      ) : (
+        <>
+          {viewMode === 'grid' ? (
         <div className="grid gap-gutter-md sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredProducts.map(productCard)}
         </div>
@@ -311,6 +402,7 @@ export function Products() {
           </div>
         </div>
       )}
+      </>)})
 
       {/* Product Detail Drawer */}
       <DetailDrawer

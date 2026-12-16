@@ -177,7 +177,7 @@ export function MainLayout() {
                     {item.badge && (
                       <StatusBadge
                         variant={typeof item.badge === 'string' && item.badge.startsWith('●') ? 'dot' : 'numeric'}
-                        dotColor={item.badgeColor || 'status'}
+                        dotColor={(item.badgeColor || 'status') as 'success' | 'warning' | 'error' | 'status'}
                         showDot={typeof item.badge === 'string' && item.badge.startsWith('●')}
                       >
                         {typeof item.badge === 'string' && item.badge.startsWith('●') ? '' : item.badge}

@@ -19,7 +19,6 @@ import type {
   AffiliateProduct,
   AffiliateNetwork,
   PipelineLead,
-  PipelineStage,
   Agent,
   AgentCollaborationEdge,
   Workflow,

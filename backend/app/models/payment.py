@@ -218,4 +218,6 @@ class Reconciliation(BaseModel):
     # Relationships
     workspace_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("workspaces.id"), nullable=False)
     workspace: Mapped["Workspace"] = relationship("Workspace")
-    internal_transaction: Mapped[Optional["Transaction"]] = relationship("Transaction")
+    internal_transaction: Mapped[Optional["Transaction"]] = relationship(
+        "Transaction", foreign_keys=[internal_transaction_id]
+    )
