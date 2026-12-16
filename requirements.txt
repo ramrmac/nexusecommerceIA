@@ -1,5 +1,5 @@
 # Cloudflare Python Workers compatible dependencies
-# SDK oficial Cloudflare
+# SDK oficial Cloudflare (provee workers.asgi)
 workers-py>=1.95
 workers-runtime-sdk>=1.95
 
