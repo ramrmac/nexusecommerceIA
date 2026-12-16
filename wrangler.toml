@@ -1,16 +1,14 @@
-name = "nexuscommerceia"
+name = "nexusecommerceia"
 main = "workers_entry.py"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["python_workers", "global_navigator"]
-
-# IMPORTANTE: Worker intercepta /api/* antes que assets SPA
-run_worker_first = true
 
 # Frontend Assets (Workers Static Assets)
 [assets]
 directory = "dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+run_worker_first = true
 
 # Bindings
 [[d1_databases]]
@@ -20,8 +18,8 @@ database_id = "6d1bbcdd-ec6a-439b-863a-dec229180aac"
 
 [[kv_namespaces]]
 binding = "RATE_LIMIT_KV"
-id = "<KV_ID_REAL>"           # Reemplazar con ID real del namespace KV
-preview_id = "<KV_PREVIEW_ID_REAL>"
+id = "10e2c13940624328ac83b586b2fec6cc"
+preview_id = "10e2c13940624328ac83b586b2fec6cc"
 
 [ai]
 binding = "AI"
