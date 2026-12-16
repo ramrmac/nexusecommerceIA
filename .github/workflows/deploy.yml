@@ -5,44 +5,65 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  deployments: write
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
+      # 1. Checkout
       - uses: actions/checkout@v4
-      
+
+      # 2. Frontend Build
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-      
+
       - name: Build Frontend
         run: |
           npm ci
           VITE_API_BASE_URL=/api/v1 npm run build
-      
+        # Genera dist/
+
+      # 3. Python Workers Build con uv + pywrangler
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      
-      - name: Install Python deps
+          cache: 'uv'
+
+      - name: Install pywrangler
         run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
-      
+          uv pip install pywrangler
+
+      - name: Build Python Worker
+        run: |
+          uv run pywrangler build --config wrangler.toml
+        # Genera bundle en .pywrangler/
+
+      # 4. Tests (opcional, con dependencias de dev)
       - name: Run Tests
         run: |
-          python -m pytest backend/tests/ -v --tb=short
-      
+          uv sync --group dev
+          uv run pytest backend/tests/ -v --tb=short
+
+      # 5. Deploy con pywrangler
       - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CF_API_TOKEN }}
-          accountId: ${{ secrets.CF_ACCOUNT_ID }}
-          environment: production
+        run: |
+          uv run pywrangler deploy --config wrangler.toml
         env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          # Secrets para el Worker (se inyectan en runtime)
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
           PEY_API_KEY: ${{ secrets.PEY_API_KEY }}
           PEY_API_SECRET: ${{ secrets.PEY_API_SECRET }}

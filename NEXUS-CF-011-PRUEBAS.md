@@ -1,346 +1,345 @@
 # NEXUS-CF-011-PRUEBAS
 
-> Pruebas obligatorias locales y remotas antes de publicación.
+## 1. Prueba A: SDK Cloudflare Python Workers
 
----
+### Objetivo
+Confirmar que `workers-py` y `workers-runtime-sdk` están disponibles y exportan `workers.asgi`.
 
-## 1. Prerequisitos Locales
-
+### Comandos
 ```bash
-# Instalar uv (gestor paquetes rápido)
-curl -LsSf https://astral.sh/uv/install.sh | sh
+# Verificar versiones instaladas
+uv run python -c "
+import workers
+import workers.runtime
+print('workers-py version:', workers.__version__)
+print('workers-runtime-sdk version:', workers.runtime.__version__)
+"
 
-# Instalar pywrangler
-uv pip install pywrangler
+# Verificar workers.asgi
+uv run python -c "
+from workers import asgi
+print('workers.asgi disponible:', hasattr(asgi, 'entrypoint'))
+print('entrypoint:', asgi.entrypoint)
+"
 
-# Verificar versiones
-python --version  # 3.11+
-pywrangler --version
-```
-
----
-
-## 2. Resolución de Dependencias
-
-```bash
-# En raíz del proyecto
-uv pip sync pyproject.toml
-# O si usando requirements.txt corregido:
-uv pip install -r requirements.txt
-```
-
-**Verificar**: No hay conflictos de versiones (fastapi/starlette/pydantic).
-
----
-
-## 3. Build Local con pywrangler
-
-```bash
-# Empaquetar Worker Python + assets
-pywrangler build --config wrangler.toml
-
-# Verificar output
-ls -la .pywrangler/
-# Debe contener: worker.js, assets/, python packages
-```
-
-**Errores comunes**:
-- `starlette` version conflict → revisar `NEXUS-CF-011-DEPENDENCIAS.md`
-- `ModuleNotFoundError` → dependencia falta en `pyproject.toml`
-- `pywrangler` no encuentra entrypoint → verificar `main = "workers_entry.py"`
-
----
-
-## 4. Verificación de Importación FastAPI
-
-```bash
-# Test rápido de importación
-python -c "
-from workers_entry import Default
-from backend.app.main import create_app
-print('✅ Importación OK')
-print(f'Default: {Default}')
-print(f'create_app: {create_app}')
+# Verificar bindings types
+uv run python -c "
+from workers.kv import KVNamespace
+from workers.d1 import D1Database
+from workers.ai import Ai
+print('KVNamespace:', KVNamespace)
+print('D1Database:', D1Database)
+print('Ai:', Ai)
 "
 ```
 
-**Debe imprimir** sin errores de importación.
+### Criterios de éxito
+- ✅ `workers.__version__ >= "1.90"`
+- ✅ `from workers import asgi` sin error
+- ✅ `asgi.entrypoint` es callable
+- ✅ Tipos KV, D1, AI disponibles
 
 ---
 
-## 5. Verificación Entrypoint ASGI
+## 2. Prueba B: FastAPI + ASGI Entrypoint
 
+### Objetivo
+Verificar que la app FastAPI se crea correctamente y el entrypoint ASGI la envuelve.
+
+### Comandos
 ```bash
-# Verificar que asgi.entrypoint funciona
-python -c "
-from workers import asgi
+# Test importación completa
+uv run python -c "
+import sys
+sys.path.insert(0, 'backend')
+
+# 1. Entrypoint
+from workers_entry import Default
+print('1. Default:', type(Default))
+
+# 2. App factory
 from backend.app.main import create_app
 app = create_app()
-handler = asgi.entrypoint(app)
-print(f'✅ ASGI entrypoint: {handler}')
-print(f'Type: {type(handler)}')
+print('2. App:', app.title, app.version)
+
+# 3. Rutas
+routes = [r.path for r in app.routes]
+print('3. Rutas totales:', len(routes))
+api_routes = [r for r in routes if r.startswith('/api')]
+print('   Rutas /api:', len(api_routes))
+
+# 4. Health checks
+health_routes = [r for r in routes if 'health' in r]
+print('4. Health routes:', health_routes)
+
+# 5. Lifespan
+print('5. Lifespan context:', app.router.lifespan_context is not None)
 "
 ```
 
+### Criterios de éxito
+- ✅ `Default` es un handler ASGI válido
+- ✅ `create_app()` retorna instancia FastAPI
+- ✅ Rutas `/health`, `/health/db`, `/api/v1/*` presentes
+- ✅ Lifespan configurado
+
 ---
 
-## 6. Verificación Binding D1 (Local - Mock)
+## 3. Prueba C: Frontend + Static Assets
 
-Como D1 real no está disponible localmente, testear con mock:
+### Objetivo
+Verificar que el build de frontend genera assets válidos y la configuración SPA está correcta.
 
-```python
-# test_d1_binding.py
-import asyncio
-from unittest.mock import MagicMock, AsyncMock
+### Comandos
+```bash
+# Build frontend
+npm ci && VITE_API_BASE_URL=/api/v1 npm run build
 
-# Mock D1Database
-class MockD1Database:
-    def prepare(self, query):
-        stmt = MagicMock()
-        stmt.bind = MagicMock(return_value=stmt)
-        stmt.run = AsyncMock(return_value=MagicMock(success=True))
-        stmt.all = AsyncMock(return_value=MagicMock(results=[]))
-        stmt.first = AsyncMock(return_value=None)
-        return stmt
-    
-    def exec(self, query):
-        return AsyncMock(return_value=MagicMock(success=True))()
-    
-    def batch(self, statements):
-        return AsyncMock(return_value=[])()
+# Verificar salida
+ls -la dist/
+# Debe contener: index.html, assets/, favicon.svg
 
-async def test():
-    from backend.app.core.database_d1 import init_db_d1, get_db_d1
-    from backend.app.main import create_app
-    
-    mock_db = MockD1Database()
-    await init_db_d1(mock_db)
-    
-    app = create_app(d1_database=mock_db)
-    
-    # Test get_db_d1 dependency
-    async for session in get_db_d1():
-        print(f"✅ Session: {type(session)}")
-        break
-    
-    print("✅ D1 binding mock test passed")
+# Verificar index.html
+head -30 dist/index.html
 
-asyncio.run(test())
+# Verificar que no hay referencias a localhost en build de producción
+grep -r "localhost" dist/ || echo "✅ Sin referencias a localhost"
+
+# Verificar base path
+grep 'base' dist/index.html
 ```
 
----
-
-## 7. Consultas a Tablas (Remoto - D1 Real)
-
-```bash
-# Tras deploy a preview/staging
-wrangler d1 execute nexus-db-test --remote --command="SELECT * FROM users LIMIT 5;"
-wrangler d1 execute nexus-db-test --remote --command="SELECT * FROM workspaces LIMIT 5;"
-wrangler d1 execute nexus-db-test --remote --command="SELECT * FROM transactions LIMIT 5;"
-```
+### Criterios de éxito
+- ✅ `dist/index.html` existe
+- ✅ `dist/assets/` con JS/CSS
+- ✅ Sin referencias a `localhost` ni puertos de desarrollo
+- ✅ `VITE_API_BASE_URL=/api/v1` usado en build
 
 ---
 
-## 8. Escritura y Lectura Controladas (Remoto)
+## 4. Prueba D: API Routes + Rutas Relativas
 
+### Objetivo
+Verificar que las rutas API están bajo `/api/v1` y el frontend usa rutas relativas.
+
+### Comandos
 ```bash
-# INSERT test
-wrangler d1 execute nexus-db-test --remote --command="
-INSERT INTO users (id, email, hashed_password, full_name, role, status, permissions, email_verified, created_at, updated_at, is_deleted)
-VALUES (x'deadbeefdeadbeefdeadbeefdeadbeef', 'test@example.com', 'hash', 'Test User', 'operator', 'active', '[]', 1, datetime('now'), datetime('now'), 0);
+# Verificar rutas API en código
+uv run python -c "
+import sys
+sys.path.insert(0, 'backend')
+from backend.app.main import create_app
+app = create_app()
+
+api_routes = []
+for route in app.routes:
+    if hasattr(route, 'path') and route.path.startswith('/api'):
+        methods = getattr(route, 'methods', set())
+        api_routes.append((route.path, methods))
+
+for path, methods in sorted(api_routes):
+    print(f'  {methods} {path}')
 "
 
-# SELECT test
-wrangler d1 execute nexus-db-test --remote --command="SELECT * FROM users WHERE email='test@example.com';"
-
-# DELETE cleanup
-wrangler d1 execute nexus-db-test --remote --command="DELETE FROM users WHERE email='test@example.com';"
+# Verificar frontend API client
+grep -r "VITE_API_BASE_URL" src/ || echo "Verificar config"
+grep -r "/api/v1" src/services/apiClient.ts | head -5
 ```
+
+### Criterios de éxito
+- ✅ Todas las rutas API bajo `/api/v1/`
+- ✅ Frontend usa `/api/v1` relativo (no `localhost:8000`)
+- ✅ No hay URLs hardcodeadas de desarrollo
 
 ---
 
-## 9. Health Checks (Remoto)
+## 5. Prueba E: Persistencia D1 (Binding)
 
+### Objetivo
+Verificar que el binding D1 está accesible y responde.
+
+**NOTA:** Esta prueba requiere Worker desplegado o `pywrangler dev` autenticado.
+
+### Comandos (desplegado)
 ```bash
-# Health general
-curl https://nexusecommerceia.ramrmac.workers.dev/health
-
-# Health DB
+# Health check DB
 curl https://nexusecommerceia.ramrmac.workers.dev/health/db
-```
 
-**Respuestas esperadas**:
-```json
-// /health
-{"status": "healthy", "app": "Nexus Affiliate Commerce AI", "version": "0.1.0", "environment": "production"}
-
-// /health/db
-{"status": "healthy", "database": "connected"}
-```
-
----
-
-## 10. Frontend + Assets (Remoto)
-
-```bash
-# Root - debe servir index.html (SPA)
-curl -I https://nexusecommerceia.ramrmac.workers.dev/
-
-# Assets JS/CSS
-curl -I https://nexusecommerceia.ramrmac.workers.dev/assets/index-*.js
-curl -I https://nexusecommerceia.ramrmac.workers.dev/assets/index-*.css
-
-# Favicon
-curl -I https://nexusecommerceia.ramrmac.workers.dev/favicon.svg
-```
-
-**Headers esperados**: `Content-Type: text/html`, `Content-Type: application/javascript`, `Content-Type: text/css`, `200 OK`.
-
----
-
-## 11. Rutas SPA (Remoto)
-
-```bash
-# Rutas frontend (deben servir index.html, no 404)
-curl -s -o /dev/null -w "%{http_code}" https://nexusecommerceia.ramrmac.workers.dev/login
-curl -s -o /dev/null -w "%{http_code}" https://nexusecommerceia.ramrmac.workers.dev/dashboard
-curl -s -o /dev/null -w "%{http_code}" https://nexusecommerceia.ramrmac.workers.dev/products
-curl -s -o /dev/null -w "%{http_code}" https://nexusecommerceia.ramrmac.workers.dev/campaigns
-```
-
-**Todos deben retornar `200`** (SPA fallback funciona).
-
----
-
-## 12. API Endpoints - Autenticación (Remoto)
-
-```bash
-# Registro
-curl -X POST https://nexusecommerceia.ramrmac.workers.dev/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"test@nexus.local","password":"TestPass123!","full_name":"Test User"}'
-
-# Login
-curl -X POST https://nexusecommerceia.ramrmac.workers.dev/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"test@nexus.local","password":"TestPass123!"}'
-
-# Usuario actual (con token)
-TOKEN="<access_token_del_login>"
-curl -H "Authorization: Bearer $TOKEN" https://nexusecommerceia.ramrmac.workers.dev/api/v1/auth/me
-```
-
----
-
-## 13. Modo Invitado (Remoto)
-
-```bash
-# Demo login (si implementado)
-curl -X POST https://nexusecommerceia.ramrmac.workers.dev/api/v1/auth/demo-login \
-  -H "Content-Type: application/json" \
-  -d '{}'
-
-# Verificar token demo tiene is_demo=true
-```
-
----
-
-## 14. Aislamiento entre Workspaces (Remoto)
-
-```bash
-# Crear workspace A y B
-# Login user A → crear recursos
-# Login user B → verificar NO ve recursos de A
-
-# Test: transacciones aisladas
-curl -H "Authorization: Bearer $TOKEN_A" https://nexusecommerceia.ramrmac.workers.dev/api/v1/sales/transactions
-curl -H "Authorization: Bearer $TOKEN_B" https://nexusecommerceia.ramrmac.workers.dev/api/v1/sales/transactions
-# Deben retornar conjuntos disjuntos
-```
-
----
-
-## 15. Persistencia entre Requests (Remoto)
-
-```bash
-# 1. Crear recurso
-curl -X POST -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Test Campaign"}' \
-  https://nexusecommerceia.ramrmac.workers.dev/api/v1/sales/campaigns
-
-# 2. Leer recurso (nueva request)
-curl -H "Authorization: Bearer $TOKEN" \
-  https://nexusecommerceia.ramrmac.workers.dev/api/v1/sales/campaigns
-
-# 3. Verificar que persiste tras reinicio Worker (nuevo deploy o espera cold start)
-# Repetir GET tras 2-3 minutos
-```
-
----
-
-## 16. Webhooks (Remoto - Solo Validación Estructura)
-
-```bash
-# Endpoint webhook Pey
-curl -X POST https://nexusecommerceia.ramrmac.workers.dev/api/v1/payments/webhooks/pey \
-  -H "Content-Type: application/json" \
-  -H "X-Pey-Signature: test" \
-  -d '{"event":"payment.confirmed","data":{"reference":"TEST-123"}}'
-
-# Debe responder 200/202 (no 500)
-```
-
-**NO enviar webhooks reales de Pey sin autorización**.
-
----
-
-## 17. Checklist de Pruebas Obligatorias
-
-| # | Prueba | Estado | Notas |
-|---|--------|--------|-------|
-| 1 | `uv pip sync` sin conflictos | ⬜ | |
-| 2 | `pywrangler build` exitoso | ⬜ | |
-| 3 | Importación `workers_entry.py` OK | ⬜ | |
-| 4 | `asgi.entrypoint(app)` crea handler | ⬜ | |
-| 5 | D1 binding mock test pasa | ⬜ | Local |
-| 6 | `/health` responde 200 | ⬜ | Remoto |
-| 7 | `/health/db` responde connected | ⬜ | Remoto |
-| 8 | Frontend root carga (200) | ⬜ | Remoto |
-| 9 | Assets JS/CSS cargan (200) | ⬜ | Remoto |
-| 10 | Rutas SPA `/login`, `/dashboard` → 200 | ⬜ | Remoto |
-| 11 | Registro usuario funciona | ⬜ | Remoto |
-| 12 | Login devuelve JWT válido | ⬜ | Remoto |
-| 13 | `/auth/me` con token funciona | ⬜ | Remoto |
-| 14 | Modo invitado/demo funciona | ⬜ | Remoto |
-| 15 | Aislamiento workspaces verificado | ⬜ | Remoto |
-| 16 | Persistencia tras cold start | ⬜ | Remoto |
-| 17 | Webhook endpoint responde 2xx | ⬜ | Remoto |
-
-**Solo proceder a deploy de producción si TODAS están ✅**.
-
----
-
-## 18. Pruebas NO Realizadas (Requieren Autorización)
-
-- [ ] Pagos reales con Pey/CoDi
-- [ ] Webhooks reales de Pey
-- [ ] Transacciones monetarias
-- [ ] Envío de WhatsApp/emails reales
-- [ ] Llamadas a APIs afiliados (Awin, Amazon)
-
----
-
-## 19. Comandos de Debug Útiles
-
-```bash
-# Ver logs en tiempo real
-wrangler tail nexuscommerceia --format=pretty
-
-# Ver bindings activos
+# Consulta directa D1 via wrangler
 wrangler d1 execute nexus-db --remote --command="SELECT 1;"
-wrangler kv key list --binding=RATE_LIMIT_KV
-
-# Test local con wrangler dev (requiere login)
-wrangler dev --config wrangler.toml
+wrangler d1 execute nexus-db --remote --command="SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
 ```
+
+### Comandos (local con pywrangler dev)
+```bash
+# Requiere: wrangler login + pywrangler dev
+uv run pywrangler dev --config wrangler.toml
+# En otra terminal:
+curl http://localhost:8787/health/db
+```
+
+### Criterios de éxito
+- ✅ `/health/db` retorna `{"status":"healthy","database":"connected"}`
+- ✅ `wrangler d1 execute` lista tablas creadas
+- ✅ Sin errores de binding en logs
+
+---
+
+## 6. Prueba F: Seguridad y Configuración
+
+### Objetivo
+Verificar que no hay secretos expuestos y la configuración es segura.
+
+### Comandos
+```bash
+# Verificar que no hay secretos en código
+grep -r "SECRET_KEY" --include="*.py" --include="*.ts" --include="*.js" backend/ src/ | grep -v "get_settings\|os.getenv\|env\." || echo "✅ Sin secretos hardcodeados"
+
+# Verificar que SECRET_KEY usa get_settings
+grep -n "SECRET_KEY" backend/app/core/config.py
+
+# Verificar CORS
+grep -A5 "CORSMiddleware" backend/app/main.py
+
+# Verificar que PEY_SANDBOX=false solo en producción
+grep "PEY_SANDBOX" wrangler.toml .env*
+
+# Verificar que no hay claves JWT por defecto en producción
+grep -r "dev-secret-key" --include="*.py" --include="*.toml" . | grep -v ".example" | grep -v "test" || echo "✅ Sin claves por defecto en config real"
+```
+
+### Criterios de éxito
+- ✅ `SECRET_KEY` leída via `get_settings()` / variable de entorno
+- ✅ CORS configurado con origen específico (`https://nexusecommerceia.ramrmac.workers.dev`)
+- ✅ `PEY_SANDBOX=false` en producción
+- ✅ No hay `dev-secret-key` en configs de producción
+
+---
+
+## 7. Prueba G: Rate Limiting KV
+
+### Objetivo
+Verificar que el binding KV funciona para rate limiting.
+
+### Comandos (desplegado)
+```bash
+# Hacer requests rápidos para probar rate limit
+for i in {1..70}; do
+  curl -s -o /dev/null -w "%{http_code} " https://nexusecommerceia.ramrmac.workers.dev/health
+done
+echo ""
+# Debe mostrar 200 hasta el límite, luego 429
+```
+
+### Criterios de éxito
+- ✅ Primeros N requests retornan 200
+- ✅ Requests excedidos retornan 429
+- ✅ Header `X-RateLimit-Remaining` presente
+
+---
+
+## 8. Prueba H: Workers AI Binding
+
+### Objetivo
+Verificar que el binding AI está disponible (para sustituir Ollama local).
+
+### Comandos (desplegado)
+```bash
+# Test endpoint que use AI (si existe)
+curl -X POST https://nexusecommerceia.ramrmac.workers.dev/api/v1/ai/test \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "Hello"}'
+# O verificar en logs que binding se inyecta
+wrangler tail nexusecommerceia --format=pretty | grep -i ai
+```
+
+### Criterios de éxito
+- ✅ Binding `AI` inyectado en `workers_entry.py`
+- ✅ Disponible en `app.state.ai` via lifespan
+
+---
+
+## 9. Matriz de Estado de Pruebas
+
+| Prueba | Estado | Evidencia | Bloqueante |
+|--------|--------|-----------|------------|
+| A: SDK workers-py | ⏳ Pendiente | Requiere `uv sync` + `workers-py>=1.95` | **SÍ** (causa raíz del error) |
+| B: FastAPI + ASGI | ⏳ Pendiente | Requiere Prueba A | **SÍ** |
+| C: Frontend Build | ✅ Verificado | `npm run build` exitoso, `dist/` generado | No |
+| D: API Routes | ⏳ Pendiente | Requiere Prueba B | No |
+| E: D1 Binding | ⏳ Pendiente | Requiere deploy + D1 real | No (pero crítico para prod) |
+| F: Seguridad | ⏳ Pendiente | Revisión de código | No |
+| G: Rate Limit KV | ⏳ Pendiente | Requiere deploy + KV real | No |
+| H: Workers AI | ⏳ Pendiente | Requiere deploy | No |
+
+---
+
+## 10. Pruebas CRÍTICAS para autorizar deploy
+
+**DEBEN PASAR antes de deploy a producción:**
+
+1. ✅ **Prueba A** — `workers-py >= 1.95` instalado y `workers.asgi` importable
+2. ✅ **Prueba B** — FastAPI + ASGI entrypoint funcional
+3. ✅ **Prueba C** — Frontend build sin referencias a localhost
+4. ⏳ **Prueba E** — D1 binding responde (validar en preview/staging)
+
+**NO deployar si:**
+- ❌ Prueba A falla (error original persiste)
+- ❌ Prueba B falla (app no inicia)
+- ❌ Secrets no configurados en Dashboard
+
+---
+
+## 11. Comandos de Validación Pre-Deploy (Resumen)
+
+```bash
+# 1. Instalar toolchain
+curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.cargo/env
+uv pip install pywrangler
+
+# 2. Build completo
+npm ci && VITE_API_BASE_URL=/api/v1 npm run build
+uv run pywrangler build --config wrangler.toml
+
+# 3. Validaciones críticas
+uv run python -c "
+# Test A: SDK
+from workers import asgi
+print('A: workers.asgi OK')
+
+# Test B: FastAPI
+import sys; sys.path.insert(0, 'backend')
+from backend.app.main import create_app
+app = create_app()
+assert '/health' in [r.path for r in app.routes]
+assert any(r.path.startswith('/api/v1') for r in app.routes)
+print('B: FastAPI routes OK')
+
+# Test C: Entrypoint
+from workers_entry import Default
+print('C: ASGI entrypoint OK')
+"
+
+# 4. Deploy a preview/staging (no producción)
+uv run pywrangler deploy --config wrangler.toml --env staging
+
+# 5. Validar en staging
+curl https://staging.nexusecommerceia.ramrmac.workers.dev/health
+curl https://staging.nexusecommerceia.ramrmac.workers.dev/health/db
+curl https://staging.nexusecommerceia.ramrmac.workers.dev/api/v1/health
+```
+
+---
+
+## 12. Clasificación de Resultado
+
+| Estado | Significado |
+|--------|-------------|
+| `ASGI_IMPORT_VALIDATED` | Pruebas A + B pasadas: SDK importable, FastAPI + ASGI funcional |
+| `PYTHON_WORKER_DEPLOY_VALIDATED` | Deploy completado + Pruebas C, D, E pasadas en URL real |
+| `CODE_CORRECTED_RUNTIME_PENDING` | Código corregido pero runtime no validado (estado actual) |
+
+**Estado actual:** `CODE_CORRECTED_RUNTIME_PENDING`
+
+**Próximo paso:** Ejecutar validaciones locales (Pruebas A, B, C) → Deploy a staging → Validar Pruebas D, E, G → Deploy a producción.

@@ -5,11 +5,22 @@ description = "Nexus Affiliate Commerce AI - Cloudflare Python Workers"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    # SDK oficial Cloudflare Python Workers
+    "workers-py>=1.95",
+    "workers-runtime-sdk>=1.95",
+    
+    # Framework
     "fastapi == 0.115.0",
     "starlette == 0.37.2",
+    
+    # Validación y settings
     "pydantic == 2.10.6",
     "pydantic-settings == 2.7.1",
+    
+    # ORM (solo modo async + dialecto custom D1)
     "sqlalchemy == 2.0.25",
+    
+    # Utilidades
     "email-validator == 2.2.0",
     "python-multipart == 0.0.9",
     "typing-extensions == 4.12.2",
@@ -18,6 +29,13 @@ dependencies = [
     "idna == 3.10",
     "certifi == 2024.8.30",
     "charset-normalizer == 3.3.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest == 8.3.0",
+    "pytest-asyncio == 0.23.0",
+    "httpx == 0.27.0",
 ]
 
 [tool.pywrangler]

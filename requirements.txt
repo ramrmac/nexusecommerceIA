@@ -1,11 +1,20 @@
 # Cloudflare Python Workers compatible dependencies
-# Versiones validadas para Pyodide / Python Workers
+# SDK oficial Cloudflare
+workers-py>=1.95
+workers-runtime-sdk>=1.95
 
+# Framework
 fastapi==0.115.0
 starlette==0.37.2
+
+# Validación y settings
 pydantic==2.10.6
 pydantic-settings==2.7.1
+
+# ORM (solo modo async + dialecto custom D1)
 sqlalchemy==2.0.25
+
+# Utilidades
 email-validator==2.2.0
 python-multipart==0.0.9
 typing-extensions==4.12.2
