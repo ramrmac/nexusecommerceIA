@@ -10,6 +10,23 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = true
 
+# Excluir archivos de prueba, depuración y artefactos del bundle Python
+[assets.ignore]
+include = [
+  "backend/tests/**",
+  "backend/test_*.py",
+  "test_*.py",
+  "fix_*.py",
+  "test_output*.txt",
+  "tsc_output*.txt",
+  "node_modules/**",
+  "scripts/*.py",
+  "scripts/*.sql",
+  "__pycache__/**",
+  ".pywrangler/**",
+  ".pytest_cache/**",
+]
+
 # Bindings
 [[d1_databases]]
 binding = "DB"
