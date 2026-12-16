@@ -4,7 +4,7 @@
 
 **Estado alcanzado: `CODE_CORRECTED_RUNTIME_PENDING`**
 
-El código ha sido corregido y configurado para Cloudflare Python Workers. La validación runtime (Pruebas A, B, C) no se ha podido ejecutar en este entorno porque no hay acceso a `uv`, `pywrangler`, `wrangler` ni credenciales de Cloudflare. Estas pruebas deben ejecutarse en el entorno local del usuario antes del deploy a producción.
+El código ha sido corregido y configurado para Cloudflare Python Workers. La validación runtime (Pruebas A, B, C) **no se ha podido ejecutar en este entorno** porque no hay acceso a `uv`, `pywrangler`, `wrangler` ni credenciales de Cloudflare. Estas pruebas deben ejecutarse en el entorno local del usuario antes del deploy a producción.
 
 ---
 
@@ -44,8 +44,6 @@ El código ha sido corregido y configurado para Cloudflare Python Workers. La va
 | `workers_entry.py` | Patrón oficial `from workers import asgi` + `Default = asgi.entrypoint(app)` | Entrypoint correcto |
 | `.github/workflows/deploy.yml` | Pipeline `uv` + `pywrangler build/deploy` | Empaquetado correcto |
 
----
-
 ## Archivos nuevos
 
 | Archivo | Propósito |
@@ -53,10 +51,8 @@ El código ha sido corregido y configurado para Cloudflare Python Workers. La va
 | `.wranglerignore` | Excluir pruebas, debug y artefactos del bundle |
 | `scripts/migrations/0001_initial_schema.sql` | Migración versionada D1 |
 | `scripts/apply_migrations.py` | Aplicador de migraciones |
-| `scripts/import_to_d1.py` | Importador SQLite → D1 |
+| `scripts/import_to_d1.py` | Importador SQLite → D1 (probado en copia local) |
 | `scripts/verify_d1_import.py` | Verificador integridad |
-
----
 
 ## Archivos desactivados/eliminados
 
@@ -105,7 +101,7 @@ uv run pywrangler deploy --config wrangler.toml --env production
 
 ---
 
-## Comprobaciones ejecutadas
+## Comprobaciones mínimas ejecutadas
 
 | Verificación | Estado | Nota |
 |--------------|--------|------|

@@ -4,7 +4,7 @@
 
 | Archivo | Cambio | Motivo |
 |---------|--------|--------|
-| `wrangler.toml` | Eliminada sección `[assets.ignore]` (campo inválido) | Wrangler no soporta `assets.ignore`; genera advertencia |
+| `wrangler.toml` | Worker name corregido a `nexusecommerceia`; `run_worker_first = true` dentro de `[assets]`; KV IDs reales; eliminado campo `[assets.ignore]` inválido | Configuración válida para Wrangler |
 | `pyproject.toml` | Agregado `workers-py>=1.95`, `workers-runtime-sdk>=1.95` en `dependencies`; configurado `[tool.pywrangler]` | SDK oficial Cloudflare para `workers.asgi` |
 | `requirements.txt` | Sincronizado con `pyproject.toml` (incluye `workers-py`, `workers-runtime-sdk`) | Resolución reproducible de dependencias |
 | `workers_entry.py` | Patrón oficial ASGI: `from workers import asgi` + `Default = asgi.entrypoint(app)` | Entrypoint correcto para Cloudflare Python Workers |
@@ -57,13 +57,6 @@
 | `pydantic` | 2.14.4 | 2.10.6 | Core puro Python |
 | `sqlalchemy` | 2.0.32 | 2.0.25 | Versión verificada en Pyodide |
 
-## Funcionalidades temporalmente deshabilitadas
-
-| Funcionalidad | Motivo |
-|---------------|--------|
-| `functions/api/[[path]].js` proxy | Proxy legacy a Railway, incompatible con Python Workers |
-| Ollama local | No disponible en Cloudflare Workers; usar Workers AI binding |
-
 ## Comandos definitivos de Cloudflare
 
 ### Build local:
@@ -84,7 +77,7 @@ uv run pywrangler deploy --config wrangler.toml --env staging
 uv run pywrangler deploy --config wrangler.toml --env production
 ```
 
-### Pipeline GitHub Actions:
+### Pipeline GitHub Actions (configurado en `.github/workflows/deploy.yml`):
 1. `npm ci` + `VITE_API_BASE_URL=/api/v1 npm run build`
 2. `curl -LsSf https://astral.sh/uv/install.sh | sh`
 3. `uv pip install pywrangler`
