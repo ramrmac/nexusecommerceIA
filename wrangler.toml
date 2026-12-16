@@ -3,11 +3,10 @@ main = "workers_entry.py"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["python_workers", "global_navigator"]
 
-# Python Worker
-[build]
-command = "pip install -r requirements.txt && python -m compileall backend"
+# IMPORTANTE: Worker intercepta /api/* antes que assets SPA
+run_worker_first = true
 
-# Frontend Assets
+# Frontend Assets (Workers Static Assets)
 [assets]
 directory = "dist"
 binding = "ASSETS"
@@ -17,17 +16,17 @@ not_found_handling = "single-page-application"
 [[d1_databases]]
 binding = "DB"
 database_name = "nexus-db"
-database_id = "xxx"  # Se remplaza en dashboard
+database_id = "6d1bbcdd-ec6a-439b-863a-dec229180aac"
 
 [[kv_namespaces]]
 binding = "RATE_LIMIT_KV"
-id = "xxx"  # Se remplaza en dashboard
-preview_id = "xxx"
+id = "<KV_ID_REAL>"           # Reemplazar con ID real del namespace KV
+preview_id = "<KV_PREVIEW_ID_REAL>"
 
 [ai]
 binding = "AI"
 
-# Variables de entorno (se configuran en dashboard)
+# Variables de entorno (no secretos)
 [vars]
 ENVIRONMENT = "production"
 DEBUG = "false"
@@ -37,7 +36,5 @@ PEY_SANDBOX = "false"
 PEY_BASE_URL = "https://api.pey.mx"
 OLLAMA_DEFAULT_MODEL = "@cf/meta/llama-3-8b-instruct"
 
-# Python dependencies
-[python]
-version = "3.11"
-requirements = "requirements.txt"
+# NO incluir campo [python] - inválido en wrangler.toml
+# Las dependencias Python se resuelven via pyproject.toml + uv/pywrangler

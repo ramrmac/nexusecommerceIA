@@ -1,4 +1,4 @@
-"""Authentication service compatible with Cloudflare Workers."""
+"""Authentication service compatible with Cloudflare Workers - Fully Async."""
 
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -23,53 +23,27 @@ async def authenticate_user(db: AsyncSession, email: str, password: str) -> Opti
     return user
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
-    """Create a JWT access token."""
+async def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+    """Create a JWT access token (async)."""
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=15)
     data = data.copy()
     data.update({"exp": expire})
-    # jwt_handler es async, necesitamos manejar esto de forma síncrona
-    # En Workers usamos async, pero para compatibilidad local:
-    import asyncio
-    try:
-        loop = asyncio.get_event_loop()
-    except RuntimeError:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-    return loop.run_until_complete(jwt_handler.create_token(data, expires_delta=int(expires_delta.total_seconds()) if expires_delta else 1800))
+    return await jwt_handler.create_token(data, expires_delta=int(expires_delta.total_seconds()) if expires_delta else 1800)
 
 
-def decode_token(token: str) -> Optional[dict]:
-    """Decode and validate a JWT token."""
-    import asyncio
-    try:
-        loop = asyncio.get_event_loop()
-    except RuntimeError:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-    return loop.run_until_complete(jwt_handler.verify_token(token))
+async def decode_token(token: str) -> Optional[dict]:
+    """Decode and validate a JWT token (async)."""
+    return await jwt_handler.verify_token(token)
 
 
-def get_password_hash(password: str) -> str:
-    """Hash a password."""
-    import asyncio
-    try:
-        loop = asyncio.get_event_loop()
-    except RuntimeError:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-    return loop.run_until_complete(hash_handler.hash_password(password))
+async def get_password_hash(password: str) -> str:
+    """Hash a password (async)."""
+    return await hash_handler.hash_password(password)
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a password against its hash."""
-    import asyncio
-    try:
-        loop = asyncio.get_event_loop()
-    except RuntimeError:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-    return loop.run_until_complete(hash_handler.verify_password(plain_password, hashed_password))
+async def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password against its hash (async)."""
+    return await hash_handler.verify_password(plain_password, hashed_password)

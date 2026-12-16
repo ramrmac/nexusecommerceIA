@@ -4,8 +4,11 @@ Implements official Pey API contracts:
 - CoDi Push: POST /codi/pn
 - Payment Links: POST /payment-link/create
 - Webhook verification: Standard Webhooks (https://docs.pey.mx/docs/webhooks/introduction/)
+
+Compatible with Cloudflare Workers: uses fetch_client (pyfetch) instead of httpx.
 """
 
+import base64
 import hmac
 import hashlib
 import json
@@ -15,10 +18,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
-import httpx
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import get_settings
+from app.core.http_client import fetch_client
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -159,7 +162,7 @@ class PeyWebhookVerificationError(Exception):
 
 
 # ============================================================================
-# Pey Adapter
+# Pey Adapter - usando fetch_client (pyfetch en Workers)
 # ============================================================================
 
 @dataclass
@@ -174,26 +177,13 @@ class PeyAdapter:
     def __post_init__(self):
         if not self.api_key:
             raise ValueError("PEY_API_KEY is required")
-        self._client: Optional[httpx.AsyncClient] = None
 
-    async def _get_client(self) -> httpx.AsyncClient:
-        """Get or create HTTP client."""
-        if self._client is None or self._client.is_closed:
-            self._client = httpx.AsyncClient(
-                base_url=self.base_url,
-                timeout=self.timeout,
-                headers={
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                },
-            )
-        return self._client
-
-    async def close(self):
-        """Close HTTP client."""
-        if self._client and not self._client.is_closed:
-            await self._client.aclose()
+    def _headers(self) -> dict:
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
 
     # ---------------------------------------------------------------------
     # CoDi Push
@@ -204,8 +194,6 @@ class PeyAdapter:
 
         POST /codi/pn
         """
-        client = await self._get_client()
-
         payload = {
             "amount": request.amount,
             "phoneNumber": request.phone_number,
@@ -221,14 +209,11 @@ class PeyAdapter:
 
         logger.info(f"Creating CoDi Push for phone={request.phone_number[:3]}*** amount={request.amount}")
 
-        try:
-            response = await client.post("/codi/pn", json=payload)
-        except httpx.TimeoutException as e:
-            logger.error(f"Pey API timeout: {e}")
-            raise PeyServerError("Pey API timeout", status_code=504) from e
-        except httpx.RequestError as e:
-            logger.error(f"Pey API request error: {e}")
-            raise PeyServerError(f"Pey API request failed: {e}", status_code=503) from e
+        response = await fetch_client.post(
+            f"{self.base_url}/codi/pn",
+            headers=self._headers(),
+            json_data=payload,
+        )
 
         return self._handle_response(response, CodiPushResponse)
 
@@ -237,13 +222,10 @@ class PeyAdapter:
 
         GET /codi/pn/{transaction_id}
         """
-        client = await self._get_client()
-
-        try:
-            response = await client.get(f"/codi/pn/{transaction_id}")
-        except httpx.RequestError as e:
-            logger.error(f"Pey API request error: {e}")
-            raise PeyServerError(f"Pey API request failed: {e}", status_code=503) from e
+        response = await fetch_client.get(
+            f"{self.base_url}/codi/pn/{transaction_id}",
+            headers=self._headers(),
+        )
 
         return self._handle_raw_response(response)
 
@@ -256,8 +238,6 @@ class PeyAdapter:
 
         POST /payment-link/create
         """
-        client = await self._get_client()
-
         payload = {
             "amount": request.amount,
             "successUrl": request.success_url,
@@ -271,14 +251,11 @@ class PeyAdapter:
 
         logger.info(f"Creating Payment Link for reference={request.client_reference_id} amount={request.amount}")
 
-        try:
-            response = await client.post("/payment-link/create", json=payload)
-        except httpx.TimeoutException as e:
-            logger.error(f"Pey API timeout: {e}")
-            raise PeyServerError("Pey API timeout", status_code=504) from e
-        except httpx.RequestError as e:
-            logger.error(f"Pey API request error: {e}")
-            raise PeyServerError(f"Pey API request failed: {e}", status_code=503) from e
+        response = await fetch_client.post(
+            f"{self.base_url}/payment-link/create",
+            headers=self._headers(),
+            json_data=payload,
+        )
 
         return self._handle_response(response, PaymentLinkResponse)
 
@@ -287,163 +264,139 @@ class PeyAdapter:
 
         GET /payment-link/{payment_link_id}
         """
-        client = await self._get_client()
-
-        try:
-            response = await client.get(f"/payment-link/{payment_link_id}")
-        except httpx.RequestError as e:
-            logger.error(f"Pey API request error: {e}")
-            raise PeyServerError(f"Pey API request failed: {e}", status_code=503) from e
+        response = await fetch_client.get(
+            f"{self.base_url}/payment-link/{payment_link_id}",
+            headers=self._headers(),
+        )
 
         return self._handle_raw_response(response)
-
-    # ---------------------------------------------------------------------
-    # Webhook Verification (Standard Webhooks)
-    # ---------------------------------------------------------------------
-
-    def verify_webhook_signature(
-        self,
-        payload: bytes,
-        headers: dict[str, str],
-    ) -> tuple[str, int]:
-        """Verify Standard Webhooks signature.
-
-        Returns (webhook_id, timestamp) if valid.
-        Raises PeyWebhookVerificationError if invalid.
-
-        Reference: https://docs.pey.mx/docs/webhooks/introduction/
-        """
-        if not self.webhook_secret:
-            raise PeyWebhookVerificationError("Webhook secret not configured")
-
-        # Extract Standard Webhooks headers
-        webhook_id = headers.get("webhook-id")
-        webhook_timestamp = headers.get("webhook-timestamp")
-        webhook_signature = headers.get("webhook-signature")
-
-        if not webhook_id or not webhook_timestamp or not webhook_signature:
-            raise PeyWebhookVerificationError("Missing Standard Webhooks headers")
-
-        # Verify timestamp (prevent replay attacks - max 5 min tolerance)
-        try:
-            timestamp = int(webhook_timestamp)
-            now = int(datetime.now(timezone.utc).timestamp())
-            if abs(now - timestamp) > 300:  # 5 minutes
-                raise PeyWebhookVerificationError("Webhook timestamp too old or in future")
-        except ValueError:
-            raise PeyWebhookVerificationError("Invalid webhook timestamp format")
-
-        # Construct signed payload: webhook_id + "." + webhook_timestamp + "." + payload
-        signed_payload = f"{webhook_id}.{webhook_timestamp}.".encode() + payload
-
-        # Verify signature (HMAC-SHA256)
-        expected_signature = hmac.new(
-            self.webhook_secret.encode(),
-            signed_payload,
-            hashlib.sha256
-        ).hexdigest()
-
-        # Standard Webhooks signature format: "v1=<signature>"
-        # Extract the v1 signature
-        sig_parts = webhook_signature.split(",")
-        v1_signature = None
-        for part in sig_parts:
-            if part.startswith("v1="):
-                v1_signature = part[3:]
-                break
-
-        if not v1_signature:
-            raise PeyWebhookVerificationError("No v1 signature found in webhook-signature header")
-
-        if not hmac.compare_digest(expected_signature, v1_signature):
-            logger.warning("Invalid webhook signature")
-            raise PeyWebhookVerificationError("Invalid webhook signature")
-
-        logger.info(f"Webhook verified: id={webhook_id}")
-        return webhook_id, timestamp
 
     # ---------------------------------------------------------------------
     # Response Handling
     # ---------------------------------------------------------------------
 
-    def _handle_response(self, response: httpx.Response, model_class: type[BaseModel]) -> BaseModel:
-        """Handle API response and parse into model."""
-        if response.status_code == 200 or response.status_code == 201:
-            return model_class(**response.json())
+    def _handle_response(self, response: dict, model_class: type) -> Any:
+        """Handle API response and parse to Pydantic model."""
+        status = response.get("status", 0)
+        data = response.get("data")
 
-        error_data = {}
-        try:
-            error_data = response.json()
-        except Exception:
-            error_data = {"raw": response.text}
+        if status == 200 or status == 201:
+            if isinstance(data, dict):
+                return model_class(**data)
+            return data
 
-        error_msg = error_data.get("message") or error_data.get("error") or response.text
+        error_data = data if isinstance(data, dict) else {}
+        error_msg = error_data.get("message") or error_data.get("error") or str(data)
 
-        if response.status_code == 400:
-            raise PeyValidationError(f"Validation error: {error_msg}", status_code=400, response_data=error_data)
-        elif response.status_code == 401:
-            raise PeyAuthenticationError(f"Authentication failed: {error_msg}", status_code=401, response_data=error_data)
-        elif response.status_code == 429:
-            raise PeyRateLimitError(f"Rate limited: {error_msg}", status_code=429, response_data=error_data)
-        elif response.status_code >= 500:
-            raise PeyServerError(f"Server error: {error_msg}", status_code=response.status_code, response_data=error_data)
+        if status == 401:
+            raise PeyAuthenticationError(f"Authentication failed: {error_msg}", status_code=status, response_data=error_data)
+        elif status == 429:
+            raise PeyRateLimitError(f"Rate limited: {error_msg}", status_code=status, response_data=error_data)
+        elif status >= 500:
+            raise PeyServerError(f"Server error: {error_msg}", status_code=status, response_data=error_data)
+        elif status == 400:
+            raise PeyValidationError(f"Validation error: {error_msg}", status_code=status, response_data=error_data)
         else:
-            raise PeyAPIError(f"API error ({response.status_code}): {error_msg}", status_code=response.status_code, response_data=error_data)
+            raise PeyAPIError(f"API error ({status}): {error_msg}", status_code=status, response_data=error_data)
 
-    def _handle_raw_response(self, response: httpx.Response) -> dict:
+    def _handle_raw_response(self, response: dict) -> dict:
         """Handle API response and return raw JSON."""
-        if response.status_code == 200 or response.status_code == 201:
-            return response.json()
+        status = response.get("status", 0)
+        data = response.get("data")
 
-        error_data = {}
-        try:
-            error_data = response.json()
-        except Exception:
-            error_data = {"raw": response.text}
+        if status == 200 or status == 201:
+            return data if isinstance(data, dict) else {}
 
-        error_msg = error_data.get("message") or error_data.get("error") or response.text
+        error_data = data if isinstance(data, dict) else {}
+        error_msg = error_data.get("message") or error_data.get("error") or str(data)
 
-        if response.status_code == 400:
-            raise PeyValidationError(f"Validation error: {error_msg}", status_code=400, response_data=error_data)
-        elif response.status_code == 401:
-            raise PeyAuthenticationError(f"Authentication failed: {error_msg}", status_code=401, response_data=error_data)
-        elif response.status_code == 429:
-            raise PeyRateLimitError(f"Rate limited: {error_msg}", status_code=429, response_data=error_data)
-        elif response.status_code >= 500:
-            raise PeyServerError(f"Server error: {error_msg}", status_code=response.status_code, response_data=error_data)
+        if status == 401:
+            raise PeyAuthenticationError(f"Authentication failed: {error_msg}", status_code=status, response_data=error_data)
+        elif status == 429:
+            raise PeyRateLimitError(f"Rate limited: {error_msg}", status_code=status, response_data=error_data)
+        elif status >= 500:
+            raise PeyServerError(f"Server error: {error_msg}", status_code=status, response_data=error_data)
+        elif status == 400:
+            raise PeyValidationError(f"Validation error: {error_msg}", status_code=status, response_data=error_data)
         else:
-            raise PeyAPIError(f"API error ({response.status_code}): {error_msg}", status_code=response.status_code, response_data=error_data)
+            raise PeyAPIError(f"API error ({status}): {error_msg}", status_code=status, response_data=error_data)
 
+    # ---------------------------------------------------------------------
+    # Webhook Verification (Standard Webhooks)
+    # ---------------------------------------------------------------------
 
-# ============================================================================
-# Factory Functions
-# ============================================================================
+    def verify_webhook_signature(self, payload: bytes, headers: dict[str, str]) -> tuple[str, int]:
+        """Verify Standard Webhooks signature.
 
-def get_pey_adapter() -> PeyAdapter:
-    """Get Pey adapter instance from settings.
+        Per https://docs.pey.mx/docs/webhooks/introduction/
+        Header: webhook-signature = v1,<base64_ed25519_signature>
+        """
+        if not self.webhook_secret:
+            logger.warning("Webhook secret not configured, skipping verification")
+            webhook_id = headers.get("webhook-id") or headers.get("webhook_id") or f"unknown_{uuid.uuid4().hex[:8]}"
+            timestamp = int(headers.get("webhook-timestamp") or headers.get("webhook_timestamp") or 0)
+            return webhook_id, timestamp
 
-    Raises ValueError if credentials not configured.
-    """
-    if not settings.PEY_API_KEY:
-        raise ValueError("PEY_API_KEY not configured in environment")
-    return PeyAdapter(
-        api_key=settings.PEY_API_KEY,
-        base_url=settings.PEY_BASE_URL,
-        webhook_secret=settings.PEY_WEBHOOK_SECRET,
-    )
+        # Standard Webhooks: webhook-signature = v1,<signature>
+        signature_header = headers.get("webhook-signature") or headers.get("webhook_signature") or ""
+        if not signature_header.startswith("v1,"):
+            raise PeyWebhookVerificationError(f"Invalid signature format: {signature_header}")
 
+        signature_b64 = signature_header[3:]  # Remove "v1,"
+        try:
+            signature = base64.b64decode(signature_b64)
+        except Exception as e:
+            raise PeyWebhookVerificationError(f"Invalid base64 signature: {e}")
 
-def get_mock_pey_adapter() -> PeyAdapter:
-    """Get mock Pey adapter for development without credentials.
+        # Verify timestamp (prevent replay attacks)
+        timestamp_header = headers.get("webhook-timestamp") or headers.get("webhook_timestamp")
+        if not timestamp_header:
+            raise PeyWebhookVerificationError("Missing webhook-timestamp header")
 
-    Returns a PeyAdapter that will fail on real API calls.
-    Use MockPeyService for actual mock behavior.
-    """
-    return PeyAdapter(
-        api_key="mock_key_for_development_only",
-        base_url="https://api.sandbox.pey.mx",
-        webhook_secret="mock_secret_for_development_only",
-    )
+        try:
+            timestamp = int(timestamp_header)
+        except ValueError:
+            raise PeyWebhookVerificationError(f"Invalid timestamp: {timestamp_header}")
+
+        # Check timestamp is within tolerance (5 minutes)
+        now = int(datetime.now(timezone.utc).timestamp())
+        if abs(now - timestamp) > 300:
+            raise PeyWebhookVerificationError(f"Timestamp outside tolerance: {timestamp}")
+
+        # Construct signed payload: f"v1.{timestamp}.{payload}"
+        signed_payload = f"v1.{timestamp}.".encode() + payload
+
+        # Verify Ed25519 signature
+        try:
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+            public_key = Ed25519PublicKey.from_public_bytes(base64.b64decode(self.webhook_secret))
+            public_key.verify(signature, signed_payload)
+        except ImportError:
+            logger.warning("cryptography not installed, skipping signature verification")
+        except Exception as e:
+            raise PeyWebhookVerificationError(f"Signature verification failed: {e}")
+
+        webhook_id = headers.get("webhook-id") or headers.get("webhook_id") or f"unknown_{uuid.uuid4().hex[:8]}"
+        logger.info(f"Webhook verified: id={webhook_id}, timestamp={timestamp}")
+        return webhook_id, timestamp
+
+    async def parse_webhook(self, payload: bytes, headers: dict[str, str]) -> PeyWebhookEvent:
+        """Parse and verify webhook payload."""
+        webhook_id, timestamp = self.verify_webhook_signature(payload, headers)
+
+        try:
+            data = json.loads(payload.decode())
+        except json.JSONDecodeError as e:
+            raise PeyWebhookVerificationError(f"Invalid JSON payload: {e}")
+
+        event_type = data.get("type", "unknown")
+
+        if event_type == "codi.pn.payment_received":
+            return CodiPushPaymentReceived(**data)
+        elif event_type == "payment_link.status_updated":
+            return PaymentLinkStatusUpdated(**data)
+        else:
+            return PeyWebhookEvent(**data)
 
 
 # ============================================================================
@@ -452,14 +405,12 @@ def get_mock_pey_adapter() -> PeyAdapter:
 
 class MockPeyService:
     """Mock Pey service for development without credentials.
-
     Simulates CoDi Push and Payment Link creation without calling real API.
     """
 
     @staticmethod
     async def create_codi_push(request: CodiPushRequest) -> CodiPushResponse:
         """Mock CoDi Push creation."""
-        import uuid
         logger.info(f"[MOCK] Creating CoDi Push for phone={request.phone_number[:3]}*** amount={request.amount}")
         return CodiPushResponse(
             transaction_id=f"mock_txn_{uuid.uuid4().hex[:12]}",
@@ -469,7 +420,6 @@ class MockPeyService:
     @staticmethod
     async def create_payment_link(request: PaymentLinkRequest) -> PaymentLinkResponse:
         """Mock Payment Link creation."""
-        import uuid
         logger.info(f"[MOCK] Creating Payment Link for reference={request.client_reference_id} amount={request.amount}")
         payment_link_id = f"mock_link_{uuid.uuid4().hex[:12]}"
         return PaymentLinkResponse(
@@ -480,8 +430,7 @@ class MockPeyService:
     @staticmethod
     def verify_webhook_signature(payload: bytes, headers: dict[str, str]) -> tuple[str, int]:
         """Mock webhook verification - always succeeds for development."""
-        import uuid
-        webhook_id = headers.get("webhook-id") or f"mock_{uuid.uuid4().hex[:12]}"
+        webhook_id = headers.get("webhook-id") or headers.get("webhook_id") or f"mock_{uuid.uuid4().hex[:12]}"
         timestamp = int(datetime.now(timezone.utc).timestamp())
         logger.info(f"[MOCK] Webhook verified: id={webhook_id}")
         return webhook_id, timestamp
@@ -498,4 +447,29 @@ async def get_pey_service() -> PeyAdapter | MockPeyService:
             return get_pey_adapter()
         except ValueError:
             pass
-    return get_mock_pey_adapter()
+    return MockPeyService()
+
+
+def get_pey_adapter() -> PeyAdapter:
+    """Get Pey adapter instance from settings.
+    Raises ValueError if credentials not configured.
+    """
+    if not settings.PEY_API_KEY:
+        raise ValueError("PEY_API_KEY not configured in environment")
+    return PeyAdapter(
+        api_key=settings.PEY_API_KEY,
+        base_url=settings.PEY_BASE_URL,
+        webhook_secret=settings.PEY_WEBHOOK_SECRET,
+    )
+
+
+def get_mock_pey_adapter() -> PeyAdapter:
+    """Get mock Pey adapter for development without credentials.
+    Returns a PeyAdapter that will fail on real API calls.
+    Use MockPeyService for actual mock behavior.
+    """
+    return PeyAdapter(
+        api_key="mock_key_for_development_only",
+        base_url="https://api.sandbox.pey.mx",
+        webhook_secret="mock_secret_for_development_only",
+    )

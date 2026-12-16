@@ -1,4 +1,4 @@
-"""Authentication endpoints."""
+"""Authentication endpoints - Fully Async."""
 
 from datetime import timedelta
 from typing import Annotated, List
@@ -76,7 +76,7 @@ async def get_current_user(
 
     Requiere siempre un token válido. Soporta tokens de demo (is_demo=true).
     """
-    payload = decode_token(token)
+    payload = await decode_token(token)
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -102,7 +102,6 @@ async def get_current_user(
             permissions=[],
             is_deleted=False,
         )
-        # Simular workspaces vacíos
         demo_user.workspaces = []
         demo_user.owned_workspaces = []
         return demo_user
@@ -155,7 +154,7 @@ async def login(
             detail="Credenciales incorrectas",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    access_token = create_access_token(
+    access_token = await create_access_token(
         {"sub": user.email}, expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     return Token(access_token=access_token, expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
@@ -184,9 +183,10 @@ async def register(
             detail="El slug del espacio de trabajo ya existe",
         )
 
+    hashed_pw = await get_password_hash(user_data.password)
     user = User(
         email=user_data.email,
-        hashed_password=get_password_hash(user_data.password),
+        hashed_password=hashed_pw,
         full_name=user_data.full_name,
         role=UserRole.ADMIN,
         status=UserStatus.ACTIVE,
@@ -226,7 +226,7 @@ async def register(
 async def demo_login(request: Request) -> DemoUserResponse:
     """Acceso como invitado (demo).
 
-    Genera un token JWT con claims de demo para explorar la plataforma
+    Genera un JWT con claims de demo para explorar la plataforma
     sin registro. El usuario demo tiene permisos de solo lectura.
     """
     demo_user = UserResponse(
@@ -240,7 +240,7 @@ async def demo_login(request: Request) -> DemoUserResponse:
     )
 
     # Token con claim especial is_demo=true
-    access_token = create_access_token(
+    access_token = await create_access_token(
         {
             "sub": demo_user.email,
             "is_demo": True,

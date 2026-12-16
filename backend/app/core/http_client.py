@@ -1,4 +1,8 @@
-"""HTTP Client compatible con Cloudflare Workers (fetch/pyfetch)."""
+"""HTTP Client compatible con Cloudflare Workers (pyfetch nativo).
+
+En Workers: usa pyfetch (built-in)
+En desarrollo local: fallback a httpx si pyfetch no disponible
+"""
 
 import json
 from typing import Any, Dict, Optional
@@ -10,8 +14,9 @@ try:
 except ImportError:
     HAS_PYFETCH = False
 
+
 class FetchClient:
-    """Wrapper sobre pyfetch/fetch para Workers."""
+    """Wrapper sobre pyfetch para Workers."""
     
     async def request(
         self,
@@ -55,7 +60,7 @@ class FetchClient:
                 "headers": dict(response.headers),
             }
         else:
-            # Fallback para desarrollo local
+            # Fallback SOLO para desarrollo local
             import httpx
             async with httpx.AsyncClient(timeout=timeout) as client:
                 response = await client.request(method, url, headers=request_headers, json=json_data, data=data, params=params)
@@ -80,6 +85,7 @@ class FetchClient:
     
     async def delete(self, url: str, **kwargs) -> Dict[str, Any]:
         return await self.request("DELETE", url, **kwargs)
+
 
 # Instancia global
 fetch_client = FetchClient()
