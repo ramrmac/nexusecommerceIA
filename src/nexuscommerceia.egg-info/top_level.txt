@@ -1,0 +1,10 @@
+assets
+components
+features
+hooks
+layouts
+pages
+services
+styles
+types
+utils

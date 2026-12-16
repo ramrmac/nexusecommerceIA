@@ -1,7 +1,6 @@
-<# 
+<#
 =====================================================================
 NEXUS-CF — Validación runtime y deploy a Cloudflare Workers (Windows PowerShell)
-Ejecutar en terminal local con: uv, wrangler autenticado, npm
 =====================================================================
 #>
 
@@ -58,57 +57,25 @@ uv run pywrangler build --config wrangler.toml
 if (Test-Path ".pywrangler/worker.js") { Log-Ok "Worker build OK" } else { Log-Fail "Worker build falló" }
 
 # ---------------------------------------------------------------------
-# 4. PRUEBA A: SDK workers-py (archivo temporal)
+# 4. PRUEBA A: SDK workers-py
 # ---------------------------------------------------------------------
 Log-Info "4/8 Prueba A: Importando workers.asgi..."
-$pyTestA = Join-Path $env:TEMP "test_workers_asgi.py"
-@"
-from workers import asgi
-import workers
-assert hasattr(asgi, 'entrypoint'), 'asgi.entrypoint no existe'
-assert workers.__version__ >= '1.95', f'Version {workers.__version__} < 1.95'
-print(f'workers-py version: {workers.__version__}')
-"@ | Set-Content -Path $pyTestA -Encoding UTF8
-
 try {
-    $version = uv run python $pyTestA
-    Log-Ok "Prueba A: workers.asgi OK (version $version)"
+    uv run python test_workers_asgi.py
+    Log-Ok "Prueba A: workers.asgi OK"
 } catch {
-    Log-Fail "Prueba A FALLÓ: workers.asgi no importable o version < 1.95"
-} finally {
-    if (Test-Path $pyTestA) { Remove-Item $pyTestA -Force }
+    Log-Fail "Prueba A FALLÓ: workers.asgi no importable"
 }
 
 # ---------------------------------------------------------------------
-# 5. PRUEBA B: FastAPI + ASGI Entrypoint (archivo temporal)
+# 5. PRUEBA B: FastAPI + ASGI Entrypoint
 # ---------------------------------------------------------------------
 Log-Info "5/8 Prueba B: FastAPI + ASGI entrypoint..."
-$pyTestB = Join-Path $env:TEMP "test_fastapi_asgi.py"
-@"
-import sys
-sys.path.insert(0, 'backend')
-from backend.app.main import create_app
-from workers_entry import Default
-
-app = create_app()
-routes = [r.path for r in app.routes]
-assert '/health' in routes, 'Falta /health'
-assert '/health/db' in routes, 'Falta /health/db'
-api_routes = sum(1 for r in routes if r.startswith('/api/v1'))
-assert api_routes > 0, 'No hay rutas /api/v1'
-print(f'FastAPI: {app.title}')
-print(f'Rutas totales: {len(routes)}')
-print(f'Rutas /api/v1: {api_routes}')
-print(f'ASGI Default type: {type(Default)}')
-"@ | Set-Content -Path $pyTestB -Encoding UTF8
-
 try {
-    uv run python $pyTestB
+    uv run python test_fastapi_asgi.py
     Log-Ok "Prueba B: FastAPI + ASGI OK"
 } catch {
     Log-Fail "Prueba B FALLÓ: FastAPI o ASGI entrypoint"
-} finally {
-    if (Test-Path $pyTestB) { Remove-Item $pyTestB -Force }
 }
 
 # ---------------------------------------------------------------------

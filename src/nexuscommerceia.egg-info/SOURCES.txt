@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+src/nexuscommerceia.egg-info/PKG-INFO
+src/nexuscommerceia.egg-info/SOURCES.txt
+src/nexuscommerceia.egg-info/dependency_links.txt
+src/nexuscommerceia.egg-info/requires.txt
+src/nexuscommerceia.egg-info/top_level.txt

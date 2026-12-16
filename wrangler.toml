@@ -1,6 +1,6 @@
 name = "nexusecommerceia"
 main = "workers_entry.py"
-compatibility_date = "2024-12-01"
+compatibility_date = "2026-12-16"
 compatibility_flags = ["python_workers", "global_navigator"]
 
 # Frontend Assets (Workers Static Assets)

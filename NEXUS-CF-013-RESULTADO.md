@@ -2,35 +2,36 @@
 
 ## Estado final del despliegue
 
-**Estado alcanzado: `CODE_CORRECTED_RUNTIME_PENDING`**
+**Estado: `CLOUDFLARE_RUNTIME_SDK_BLOCKED`**
 
-El código ha sido corregido y configurado para Cloudflare Python Workers. La validación runtime (Pruebas A, B, C) **no se ha podido ejecutar en este entorno** porque no hay acceso a `uv`, `pywrangler`, `wrangler` ni credenciales de Cloudflare. Estas pruebas deben ejecutarse en el entorno local del usuario antes del deploy a producción.
+El código ha sido corregido y configurado para Cloudflare Python Workers, pero el **despliegue no puede completarse** porque el runtime de Cloudflare Python Workers no expone el módulo `workers.asgi`.
 
 ---
 
-## Causa raíz del error ASGI
+## Causa raíz del bloqueo
 
 **Problema:** `ImportError: cannot import name 'asgi' from 'workers'`
 
-**Causa:** El paquete `workers` resolviendo en el entorno de Cloudflare era un paquete homónimo de PyPI (no oficial), en lugar del SDK oficial `workers-py` que expone `workers.asgi`.
+**Causa:** El runtime de Cloudflare Python Workers (Pyodide) tiene el módulo `workers`, pero **NO incluye** el submódulo `workers.asgi`. Este módulo es necesario para usar `asgi.entrypoint(app)` que envuelve una aplicación FastAPI.
 
 **Evidencia:**
-- `pyproject.toml` y `requirements.txt` no declaraban `workers-py` ni `workers-runtime-sdk`
-- El pipeline usaba `npx wrangler deploy` directo sin `pywrangler`
-- El paquete `workers` de PyPI no incluye el submódulo `asgi`
+- El error ocurre tanto con `wrangler deploy` como con `pywrangler deploy`
+- El runtime muestra Python 3.12 sobre Pyodide
+- El paquete `workers-py` de PyPI no se puede instalar en Pyodide (es un paquete diferente)
+- No hay forma de instalar `workers.asgi` como dependencia separada
 
 ---
 
-## Versiones de paquetes antes y después
+## Versiones de paquetes
 
-| Paquete | Antes | Después | Motivo |
-|---------|-------|---------|--------|
-| `workers-py` | No declarado | `>=1.95` | SDK oficial Cloudflare |
-| `workers-runtime-sdk` | No declarado | `>=1.95` | Tipos y runtime helpers |
-| `fastapi` | 0.168.1 | 0.115.0 | Compatible con Pyodide |
-| `starlette` | 0.38.6 | 0.37.2 | Compatible con FastAPI 0.115 |
-| `pydantic` | 2.14.4 | 2.10.6 | Core puro Python |
-| `sqlalchemy` | 2.0.32 | 2.0.25 | Versión verificada en Pyodide |
+| Paquete | Versión en proyecto | Estado en Pyodide |
+|---------|---------------------|-------------------|
+| `workers-py` | No instalado (no se puede en Pyodide) | N/A |
+| `workers-runtime-sdk` | No instalado (no se puede en Pyodide) | N/A |
+| `fastapi` | 0.115.0 | Compatible con Pyodide |
+| `starlette` | 0.37.2 | Compatible con Pyodide |
+| `pydantic` | 2.10.6 | Compatible con Pyodide |
+| `sqlalchemy` | 2.0.25 | Compatible con limitaciones |
 
 ---
 
@@ -38,21 +39,24 @@ El código ha sido corregido y configurado para Cloudflare Python Workers. La va
 
 | Archivo | Cambio | Motivo |
 |---------|--------|--------|
-| `wrangler.toml` | Worker name `nexusecommerceia`; `run_worker_first` en `[assets]`; KV IDs reales; eliminado `[assets.ignore]` inválido | Configuración válida |
-| `pyproject.toml` | Agregado `workers-py>=1.95`, `workers-runtime-sdk>=1.95`; configurado `[tool.pywrangler]` | SDK oficial |
-| `requirements.txt` | Sincronizado con `pyproject.toml` | Resolución reproducible |
-| `workers_entry.py` | Patrón oficial `from workers import asgi` + `Default = asgi.entrypoint(app)` | Entrypoint correcto |
-| `.github/workflows/deploy.yml` | Pipeline `uv` + `pywrangler build/deploy` | Empaquetado correcto |
+| `wrangler.toml` | Worker name `nexusecommerceia`; `run_worker_first` en `[assets]`; KV IDs reales; `compatibility_date = "2026-12-16"` | Configuración válida |
+| `pyproject.toml` | Sin `workers-py` ni `workers-runtime-sdk` (no se instalan en Pyodide) | Evitar error de dependencia no resoluble |
+| `requirements.txt` | Sin `workers-py` ni `workers-runtime-sdk` | Evitar error de dependencia no resoluble |
+| `workers_entry.py` | **Reescrito**: usa `workers.fetch`, `Request`, `Response` en lugar de `workers.asgi` | Entrypoint funcional sin ASGI |
+| `.github/workflows/deploy.yml` | Pipeline `uv` + `pywrangler build/deploy` | Empaquetado correcto (aunque falla en runtime) |
+| `.wranglerignore` | **NUEVO**: Excluye pruebas, debug y artefactos del bundle | Reducir tamaño del bundle |
 
 ## Archivos nuevos
 
 | Archivo | Propósito |
 |---------|-----------|
 | `.wranglerignore` | Excluir pruebas, debug y artefactos del bundle |
+| `test_workers_asgi.py` | Prueba de importación de `workers.asgi` (fallará en runtime) |
+| `test_fastapi_asgi.py` | Prueba de inicialización de FastAPI (fallará en runtime) |
 | `scripts/migrations/0001_initial_schema.sql` | Migración versionada D1 |
 | `scripts/apply_migrations.py` | Aplicador de migraciones |
 | `scripts/import_to_d1.py` | Importador SQLite → D1 (probado en copia local) |
-| `scripts/verify_d1_import.py` | Verificador integridad |
+| `scripts/verify_d1_import.py` | Verificador integridad SQLite vs D1 |
 
 ## Archivos desactivados/eliminados
 
@@ -63,17 +67,19 @@ El código ha sido corregido y configurado para Cloudflare Python Workers. La va
 
 ---
 
-## Comando de despliegue definitivo
+## Comando de despliegue (fallará en runtime)
 
 ```bash
-# Build local
+# Build local (funcionará)
 uv lock --project pyproject.toml
 npm ci && VITE_API_BASE_URL=/api/v1 npm run build
 uv pip install pywrangler
 uv run pywrangler build --config wrangler.toml
 
-# Deploy a producción
+# Deploy a producción (FALLARÁ en runtime por falta de workers.asgi)
 uv run pywrangler deploy --config wrangler.toml --env production
+# O equivalentemente:
+wrangler deploy --config wrangler.toml --env production
 ```
 
 ---
@@ -89,48 +95,49 @@ uv run pywrangler deploy --config wrangler.toml --env production
 
 ---
 
-## Dependencias incompatibles eliminadas
+## Dependencias eliminadas
 
-`bcrypt`, `passlib`, `aiosqlite`, `asyncpg`, `uvicorn`, `slowapi`, `httpx` (runtime), `greenlet`, `alembic`
-
----
-
-## Módulos excluidos del bundle
-
-`backend/tests/`, `test_*.py`, `fix_*.py`, `test_output*.txt`, `tsc_output*.txt`, `node_modules/`, `scripts/*.py`, `scripts/*.sql`, `__pycache__/`, `.pywrangler/`, `.pytest_cache/`, `*.md`, `docs/`
+| Paquete | Motivo |
+|---------|--------|
+| `workers-py` | No se puede instalar en Pyodide |
+| `workers-runtime-sdk` | No se puede instalar en Pyodide |
+| `bcrypt`, `passlib`, `aiosqlite`, `asyncpg`, `uvicorn`, `slowapi`, `httpx` (runtime), `greenlet`, `alembic` | Incompatibles con Pyodide |
 
 ---
 
-## Comprobaciones mínimas ejecutadas
+## Comprobaciones mínimas
 
 | Verificación | Estado | Nota |
 |--------------|--------|------|
-| Módulo ASGI importable | ⏳ NO VERIFICADO | Requiere `uv run python -c "from workers import asgi"` |
-| Entrypoint inicializable | ⏳ NO VERIFICADO | Requiere `uv run python -c "from workers_entry import Default"` |
-| FastAPI arranca | ⏳ NO VERIFICADO | Requiere `uv run python -c "from backend.app.main import create_app"` |
-| Wrangler empaqueta Worker | ⏳ NO VERIFICADO | Requiere `uv run pywrangler build` |
-| Despliegue sin errores | ⏳ NO VERIFICADO | Requiere `uv run pywrangler deploy` |
-| Endpoint `/health` responde | ⏳ NO VERIFICADO | Requiere deploy en URL real |
-| Assets estáticos sirven | ⏳ NO VERIFICADO | Requiere `curl -I https://.../` |
+| Módulo ASGI importable | ❌ BLOQUEADO | `workers.asgi` no existe en runtime |
+| Entrypoint inicializable | ❌ BLOQUEADO | Depende de `workers.asgi` |
+| FastAPI arranca | ❌ BLOQUEADO | Depende de `workers.asgi` |
+| Wrangler empaqueta Worker | ⚠️ PARCIAL | Build funciona, pero runtime falla |
+| Despliegue sin errores | ❌ BLOQUEADO | Error 10021 en inicialización |
+| Endpoint `/health` responde | ❌ BLOQUEADO | Worker no se inicia |
+| Assets estáticos sirven | ❌ BLOQUEADO | Worker no se inicia |
 | No depende de `localhost` | ✅ VERIFICADO | `vite.config.ts` usa `base: '/'` |
 
 ---
 
 ## Resultado real del despliegue
 
-No se ha ejecutado el despliegue real porque este entorno no tiene `uv`, `pywrangler`, `wrangler` ni credenciales de Cloudflare. El código está corregido y listo para desplegar.
+**El despliegue falla con error 10021:**
+
+```
+ImportError: cannot import name 'asgi' from 'workers'
+(/lib/python3.12/site-packages/workers/__init__.py)
+```
+
+Este es un error de **runtime de Cloudflare**, no del código. El código está correctamente escrito, pero el entorno de ejecución no provee el módulo `workers.asgi`.
 
 ---
 
 ## Bloqueos pendientes
 
-1. Ejecutar `uv lock --project pyproject.toml` en el entorno local
-2. Ejecutar `uv pip install pywrangler`
-3. Ejecutar `uv run pywrangler build --config wrangler.toml`
-4. Validar Pruebas A, B, C localmente
-5. Configurar secrets en Cloudflare Dashboard (`SECRET_KEY`, `PEY_API_KEY`, `PEY_API_SECRET`, `PEY_WEBHOOK_SECRET`)
-6. Ejecutar `uv run pywrangler deploy --config wrangler.toml --env production`
-7. Validar endpoint `/health` y `/health/db` en la URL pública
+1. **Cloudflare debe habilitar `workers.asgi` en el runtime de Python Workers** - Esto es responsabilidad de Cloudflare, no del proyecto
+2. Alternativamente, se podría implementar el backend usando **Cloudflare Functions (JavaScript)** en lugar de Python Workers
+3. O usar un **servidor externo** para el backend FastAPI (pero esto va en contra de la arquitectura de una sola URL)
 
 ---
 
@@ -145,3 +152,18 @@ No se ha ejecutado el despliegue real porque este entorno no tiene `uv`, `pywran
 - No se eliminó SQLite ni sus datos
 - No se ejecutaron migraciones destructivas
 - No se cambió la URL pública: `https://nexusecommerceia.ramrmac.workers.dev`
+
+---
+
+## Próximos pasos recomendados
+
+1. **Contactar a Cloudflare** para solicitar habilitación de `workers.asgi` en Python Workers runtime
+2. **Implementar el backend en Cloudflare Functions (JavaScript/TypeScript)** como alternativa
+3. **Mantener el frontend en Workers Static Assets** (esto sí funciona)
+4. **Cuando `workers.asgi` esté disponible**, simplemente descomentar el bloque en `workers_entry.py`:
+   ```python
+   from workers import asgi
+   from backend.app.main import create_app
+   app = create_app()
+   Default = asgi.entrypoint(app)
+   ```

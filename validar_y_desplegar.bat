@@ -1,14 +1,12 @@
 @echo off
 REM =====================================================================
 REM NEXUS-CF — Validación runtime y deploy a Cloudflare Workers (Windows CMD)
-REM Ejecutar en terminal local con: uv, wrangler autenticado, npm
 REM =====================================================================
 
-set PROJECT_DIR=I:\PROYECTOS\nexuscommerceIA
-cd /d %PROJECT_DIR%
+cd /d I:\PROYECTOS\nexuscommerceIA
 
 echo ==========================================
-echo NEXUS-CF VALIDACION Y DESPLIEGUE
+echo NEXUS-CF VALIDACIÓN Y DESPLIEGUE
 echo ==========================================
 
 REM ---------------------------------------------------------------------
@@ -31,7 +29,7 @@ npm ci
 set VITE_API_BASE_URL=/api/v1
 npm run build
 if not exist dist\index.html (
-    echo [FAIL] dist\index.html no encontrado
+    echo [FAIL] dist/index.html no encontrado
     exit /b 1
 )
 echo [OK] Frontend build OK
@@ -39,11 +37,11 @@ echo [OK] Frontend build OK
 REM Verificar sin localhost
 findstr /r /s /c:"localhost" dist\ >nul 2>&1
 if %errorlevel% equ 0 (
-    echo [FAIL] Hay referencias a localhost en dist/
+    echo [FAIL] Prueba C: Hay referencias a localhost en dist/
     findstr /r /s /c:"localhost" dist\
     exit /b 1
 ) else (
-    echo [OK] Sin localhost en build
+    echo [OK] Prueba C: Sin localhost en build
 )
 
 REM ---------------------------------------------------------------------
@@ -53,7 +51,7 @@ echo [3/8] Instalando pywrangler y building Worker...
 uv pip install pywrangler
 uv run pywrangler build --config wrangler.toml
 if not exist .pywrangler\worker.js (
-    echo [FAIL] Worker build fallo
+    echo [FAIL] Worker build falló
     exit /b 1
 )
 echo [OK] Worker build OK
@@ -62,9 +60,9 @@ REM ---------------------------------------------------------------------
 REM 4. PRUEBA A: SDK workers-py
 REM ---------------------------------------------------------------------
 echo [4/8] Prueba A: Importando workers.asgi...
-uv run python -c "from workers import asgi; import workers; assert hasattr(asgi, 'entrypoint'), 'asgi.entrypoint no existe'; assert workers.__version__ >= '1.95', 'Version %s < 1.95' %% workers.__version__; print('workers-py version:', workers.__version__)"
+uv run python test_workers_asgi.py
 if %errorlevel% neq 0 (
-    echo [FAIL] Prueba A FALLO: workers.asgi no importable o version < 1.95
+    echo [FAIL] Prueba A FALLÓ
     exit /b 1
 )
 echo [OK] Prueba A: workers.asgi OK
@@ -73,15 +71,15 @@ REM ---------------------------------------------------------------------
 REM 5. PRUEBA B: FastAPI + ASGI Entrypoint
 REM ---------------------------------------------------------------------
 echo [5/8] Prueba B: FastAPI + ASGI entrypoint...
-uv run python -c "import sys; sys.path.insert(0, 'backend'); from backend.app.main import create_app; from workers_entry import Default; app = create_app(); routes = [r.path for r in app.routes]; assert '/health' in routes, 'Falta /health'; assert '/health/db' in routes, 'Falta /health/db'; api_routes = sum(1 for r in routes if r.startswith('/api/v1')); assert api_routes > 0, 'No hay rutas /api/v1'; print('FastAPI:', app.title); print('Rutas totales:', len(routes)); print('Rutas /api/v1:', api_routes); print('ASGI Default type:', type(Default))"
+uv run python test_fastapi_asgi.py
 if %errorlevel% neq 0 (
-    echo [FAIL] Prueba B FALLO: FastAPI o ASGI entrypoint
+    echo [FAIL] Prueba B FALLÓ
     exit /b 1
 )
 echo [OK] Prueba B: FastAPI + ASGI OK
 
 REM ---------------------------------------------------------------------
-REM 6. RESUMEN
+REM 6. RESUMEN PRE-DEPLOY
 REM ---------------------------------------------------------------------
 echo.
 echo ==========================================
@@ -95,9 +93,9 @@ echo   3. Deploy a PROD:     uv run pywrangler deploy --config wrangler.toml --e
 echo.
 
 REM ---------------------------------------------------------------------
-REM 7. DEPLOY OPCIONAL (descomenta si quieres)
+REM 7. DEPLOY OPCIONAL (descomenta para usar)
 REM ---------------------------------------------------------------------
-REM uv run pywrangler deploy --config wrangler.toml --env staging
+REM wrangler deploy --config wrangler.toml --env production
 
 echo.
 echo ==========================================
