@@ -4,50 +4,58 @@ import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
-from typing import Dict, Any
-
+from typing import Dict, Any, Optional
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
-from app.core.rate_limit import limiter
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
 
 from app.core.config import get_settings
-from app.core.database import init_db, close_db
+from app.core.database_d1 import init_db_d1, close_db_d1, get_db_d1
+from app.core.crypto import init_crypto, jwt_handler, hash_handler
+from app.core.rate_limit_kv import KVRateLimiter
 from app.api.v1.router import api_router
 
 settings = get_settings()
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO if not settings.DEBUG else logging.DEBUG,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-)
-logger = logging.getLogger(__name__)
-
+# Variables globales para bindings (se inyectan en lifespan)
+_d1_database = None
+_rate_limit_kv = None
+_ai_binding = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan manager."""
-    # Startup
-    logger.info("Starting Nexus Affiliate Commerce AI Backend...")
-    await init_db()
-    logger.info("Database initialized")
-
+    global _d1_database, _rate_limit_kv, _ai_binding
+    
+    # Inicializar crypto
+    init_crypto(settings.SECRET_KEY)
+    
+    # Inicializar DB D1
+    await init_db_d1(_d1_database)
+    
+    # Rate limiter
+    app.state.rate_limiter = KVRateLimiter(_rate_limit_kv)
+    
+    # AI binding
+    app.state.ai = _ai_binding
+    
     yield
+    
+    await close_db_d1()
 
-    # Shutdown
-    logger.info("Shutting down Nexus Backend...")
-    await close_db()
-    logger.info("Database connections closed")
-
-
-def create_app() -> FastAPI:
-    """Create and configure FastAPI application."""
-
+def create_app(
+    d1_database: Optional[Any] = None,
+    rate_limit_kv: Optional[Any] = None,
+    ai_binding: Optional[Any] = None
+) -> FastAPI:
+    global _d1_database, _rate_limit_kv, _ai_binding
+    
+    # Guardar bindings para lifespan
+    _d1_database = d1_database
+    _rate_limit_kv = rate_limit_kv
+    _ai_binding = ai_binding
+    
     app = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
@@ -57,11 +65,7 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json" if settings.DEBUG else None,
         lifespan=lifespan,
     )
-
-    # Rate limiter
-    app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
+    
     # CORS
     app.add_middleware(
         CORSMiddleware,
@@ -70,135 +74,50 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    # Middleware de ID de correlación y registro de solicitudes
+    
+    # Middleware request ID
     @app.middleware("http")
-    async def correlation_and_logging_middleware(request: Request, call_next):
+    async def correlation_middleware(request: Request, call_next):
         request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
         request.state.request_id = request_id
-        start = time.time()
-        logger.info(
-            "request_start request_id=%s method=%s path=%s",
-            request_id,
-            request.method,
-            request.url.path,
-        )
-        try:
-            response = await call_next(request)
-            duration_ms = int((time.time() - start) * 1000)
-            response.headers["X-Request-ID"] = request_id
-            logger.info(
-                "request_end request_id=%s method=%s path=%s status=%s duration_ms=%s",
-                request_id,
-                request.method,
-                request.url.path,
-                response.status_code,
-                duration_ms,
-            )
-            return response
-        except Exception as exc:
-            duration_ms = int((time.time() - start) * 1000)
-            logger.exception(
-                "request_error request_id=%s method=%s path=%s duration_ms=%s error=%s",
-                request_id,
-                request.method,
-                request.url.path,
-                duration_ms,
-                exc,
-            )
-            raise
-
-    # Custom OpenAPI
-    def custom_openapi():
-        if app.openapi_schema:
-            return app.openapi_schema
-        openapi_schema = get_openapi(
-            title=settings.APP_NAME,
-            version=settings.APP_VERSION,
-            description="Backend API for Nexus Affiliate Commerce AI",
-            routes=app.routes,
-        )
-        # Add security scheme
-        openapi_schema["components"]["securitySchemes"] = {
-            "BearerAuth": {
-                "type": "http",
-                "scheme": "bearer",
-                "bearerFormat": "JWT",
-            },
-            "ApiKeyAuth": {
-                "type": "apiKey",
-                "in": "header",
-                "name": "X-API-Key",
-            },
-        }
-        app.openapi_schema = openapi_schema
-        return app.openapi_schema
-
-    app.openapi = custom_openapi
-
-    # Global exception handler
-    @app.exception_handler(Exception)
-    async def global_exception_handler(request: Request, exc: Exception):
-        logger.exception(f"Unhandled exception: {exc}")
-        return JSONResponse(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={
-                "error": "Internal server error",
-                "message": str(exc) if settings.DEBUG else "An unexpected error occurred",
-                "path": str(request.url),
-            },
-        )
-
-    # Health check endpoint
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        return response
+    
+    # Health checks
     @app.get("/health", tags=["Health"])
     async def health_check() -> Dict[str, Any]:
-        """Health check endpoint."""
         return {
             "status": "healthy",
             "app": settings.APP_NAME,
             "version": settings.APP_VERSION,
             "environment": settings.ENVIRONMENT,
         }
-
+    
     @app.get("/health/db", tags=["Health"])
     async def health_check_db() -> Dict[str, Any]:
-        """Database health check."""
         try:
-            from app.core.database import engine
-            from sqlalchemy import text
-            async with engine.connect() as conn:
-                await conn.execute(text("SELECT 1"))
-            return {"status": "healthy", "database": "connected"}
+            if _d1_database:
+                await _d1_database.prepare("SELECT 1").bind().run()
+                return {"status": "healthy", "database": "connected"}
+            return {"status": "unhealthy", "database": "not configured"}
         except Exception as e:
-            logger.error(f"Database health check failed: {e}")
             return JSONResponse(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 content={"status": "unhealthy", "database": "disconnected", "error": str(e)},
             )
-
+    
     # Include API router
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
-
-    # Custom docs
-    @app.get("/docs", include_in_schema=False)
-    async def custom_swagger_ui_html():
-        return get_swagger_ui_html(
-            openapi_url="/openapi.json",
-            title=f"{settings.APP_NAME} - API Documentation",
-            swagger_js_url="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js",
-            swagger_css_url="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css",
-        )
-
+    
     return app
 
-app = create_app()
+# Para Workers
+def get_app(
+    d1_database: Optional[Any] = None,
+    rate_limit_kv: Optional[Any] = None,
+    ai_binding: Optional[Any] = None
+) -> FastAPI:
+    return create_app(d1_database, rate_limit_kv, ai_binding)
 
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(
-        "app.main:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=settings.DEBUG,
-        log_level="info",
-    )
+app = create_app()

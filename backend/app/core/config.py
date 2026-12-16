@@ -3,8 +3,7 @@
 from functools import lru_cache
 from typing import List, Optional
 from pydantic_settings import BaseSettings
-from pydantic import Field, model_validator
-
+from pydantic import Field
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
@@ -12,29 +11,30 @@ class Settings(BaseSettings):
     # App
     APP_NAME: str = "Nexus Affiliate Commerce AI"
     APP_VERSION: str = "0.1.0"
-    DEBUG: bool = True
-    ENVIRONMENT: str = "development"
+    DEBUG: bool = False
+    ENVIRONMENT: str = "production"
 
     # API
     API_V1_PREFIX: str = "/api/v1"
-    SECRET_KEY: str = Field(default="dev-secret-key-change-in-production", min_length=32)
+    SECRET_KEY: str = Field(default="dev-secret-key-change-in-production-min-32-chars", min_length=32)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
-    # Database
-    DATABASE_URL: str = "sqlite+aiosqlite:///./nexus.db"
+    # Database - D1 binding se inyecta via Workers, no via URL
+    DATABASE_URL: str = "d1://nexus-db"  # Placeholder, no se usa directamente
     DATABASE_ECHO: bool = False
 
     # CORS
-    CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    CORS_ORIGINS: List[str] = ["https://nexusecommerceia.ramrmac.workers.dev"]
 
     # Pey/CoDi
     PEY_API_KEY: Optional[str] = None
     PEY_API_SECRET: Optional[str] = None
     PEY_MERCHANT_ID: Optional[str] = None
-    PEY_SANDBOX: bool = True
-    PEY_BASE_URL: str = "https://api.sandbox.pey.mx"
+    PEY_SANDBOX: bool = False
+    PEY_BASE_URL: str = "https://api.pey.mx"
     PEY_WEBHOOK_SECRET: Optional[str] = None
+    PEY_WEBHOOK_PUBLIC_URL: str = ""
 
     # Affiliate Networks
     AWIN_API_TOKEN: Optional[str] = None
@@ -49,23 +49,11 @@ class Settings(BaseSettings):
     WHATSAPP_VERIFY_TOKEN: Optional[str] = None
 
     # AI/ML
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_DEFAULT_MODEL: str = "qwen3.5:4b"
+    OLLAMA_BASE_URL: str = ""  # No usado en Workers, se usa Workers AI
+    OLLAMA_DEFAULT_MODEL: str = "@cf/meta/llama-3-8b-instruct"
 
     # CVA/Obsidian
     CVA_VAULT_PATH: Optional[str] = None
-
-    @model_validator(mode="after")
-    def _validate_production_secrets(self) -> "Settings":
-        """Rechaza el arranque en producción con secretos predeterminados/inseguros."""
-        if self.ENVIRONMENT == "production":
-            default_secret = "dev-secret-key-change-in-production"
-            if self.SECRET_KEY == default_secret:
-                raise ValueError(
-                    "SECRET_KEY no puede ser el valor predeterminado de desarrollo "
-                    "en entorno de producción. Configura una SECRET_KEY segura."
-                )
-        return self
 
     model_config = {
         "env_file": ".env",

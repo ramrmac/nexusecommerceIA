@@ -1,0 +1,43 @@
+name = "nexuscommerceia"
+main = "workers_entry.py"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["python_workers", "global_navigator"]
+
+# Python Worker
+[build]
+command = "pip install -r requirements.txt && python -m compileall backend"
+
+# Frontend Assets
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# Bindings
+[[d1_databases]]
+binding = "DB"
+database_name = "nexus-db"
+database_id = "xxx"  # Se remplaza en dashboard
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "xxx"  # Se remplaza en dashboard
+preview_id = "xxx"
+
+[ai]
+binding = "AI"
+
+# Variables de entorno (se configuran en dashboard)
+[vars]
+ENVIRONMENT = "production"
+DEBUG = "false"
+API_V1_PREFIX = "/api/v1"
+ACCESS_TOKEN_EXPIRE_MINUTES = "30"
+PEY_SANDBOX = "false"
+PEY_BASE_URL = "https://api.pey.mx"
+OLLAMA_DEFAULT_MODEL = "@cf/meta/llama-3-8b-instruct"
+
+# Python dependencies
+[python]
+version = "3.11"
+requirements = "requirements.txt"

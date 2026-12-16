@@ -1,43 +1,29 @@
-"""Database configuration and session management."""
+"""Database configuration and session management - Wrapper for D1 database."""
 
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Any
 
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
+from app.core.database_d1 import (
+    get_db_d1 as _get_db_d1,
+    init_db_d1 as _init_db_d1,
+    close_db_d1 as _close_db_d1,
+    D1SessionLocal as _D1SessionLocal,
+    D1Engine as _D1Engine,
+    D1_DB as _D1_DB,
 )
 from sqlalchemy.orm import DeclarativeBase
 
-from app.core.config import get_settings
+# Re-export the Base class from database_d1 (which uses the same Base from database_d1)
+from app.core.database_d1 import Base
 
-settings = get_settings()
+# Re-export the engine and session factory for compatibility
+engine = None  # Will be set during init
+AsyncSessionLocal = None
 
-# Create async engine
-engine = create_async_engine(
-    settings.DATABASE_URL,
-    echo=settings.DATABASE_ECHO,
-    future=True,
-)
-
-# Create async session factory
-AsyncSessionLocal = async_sessionmaker(
-    engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autoflush=False,
-)
-
-
-class Base(DeclarativeBase):
-    """Base class for all models."""
-    pass
-
-
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+# Alias the D1 functions for backward compatibility
+async def get_db() -> Any:
     """Dependency for getting database session."""
-    async with AsyncSessionLocal() as session:
+    async with _D1SessionLocal() as session:
         try:
             yield session
         finally:
@@ -46,19 +32,21 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     """Initialize database tables."""
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    # This is handled by init_db_d1 which is called in lifespan
+    pass
 
 
 async def close_db() -> None:
     """Close database connections."""
-    await engine.dispose()
+    # Handled by close_db_d1 in lifespan
+    pass
 
 
 @asynccontextmanager
-async def get_db_context() -> AsyncGenerator[AsyncSession, None]:
+async def get_db_context() -> Any:
     """Context manager for database session (for scripts/background tasks)."""
-    async with AsyncSessionLocal() as session:
+    from app.core.database_d1 import D1SessionLocal
+    async with D1SessionLocal() as session:
         try:
             yield session
             await session.commit()
@@ -67,3 +55,15 @@ async def get_db_context() -> AsyncGenerator[AsyncSession, None]:
             raise
         finally:
             await session.close()
+
+
+# For backward compatibility - expose the Base
+__all__ = [
+    "Base",
+    "engine",
+    "AsyncSessionLocal",
+    "get_db",
+    "init_db",
+    "close_db",
+    "get_db_context",
+]

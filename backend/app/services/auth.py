@@ -1,31 +1,16 @@
-"""Authentication service."""
+"""Authentication service compatible with Cloudflare Workers."""
 
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from jose import jwt, JWTError
-from passlib.context import CryptContext
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.crypto import jwt_handler, hash_handler
 from app.models.user import User, UserStatus
 
 settings = get_settings()
-
-# Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-
-def get_password_hash(password: str) -> str:
-    """Hash a password."""
-    return pwd_context.hash(password)
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a password against its hash."""
-    return pwd_context.verify(plain_password, hashed_password)
-
 
 async def authenticate_user(db: AsyncSession, email: str, password: str) -> Optional[User]:
     """Authenticate a user by email and password."""
@@ -33,52 +18,58 @@ async def authenticate_user(db: AsyncSession, email: str, password: str) -> Opti
     user = result.scalar_one_or_none()
     if not user:
         return None
-    if not verify_password(password, user.hashed_password):
+    if not await hash_handler.verify_password(password, user.hashed_password):
         return None
     return user
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     """Create a JWT access token."""
-    to_encode = data.copy()
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=15)
-    to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-    return encoded_jwt
+    data = data.copy()
+    data.update({"exp": expire})
+    # jwt_handler es async, necesitamos manejar esto de forma síncrona
+    # En Workers usamos async, pero para compatibilidad local:
+    import asyncio
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    return loop.run_until_complete(jwt_handler.create_token(data, expires_delta=int(expires_delta.total_seconds()) if expires_delta else 1800))
 
 
 def decode_token(token: str) -> Optional[dict]:
     """Decode and validate a JWT token."""
+    import asyncio
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        return payload
-    except JWTError:
-        return None
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    return loop.run_until_complete(jwt_handler.verify_token(token))
 
 
-async def get_current_user(
-    db: AsyncSession = None,  # Will be injected by FastAPI Depends
-    token: str = None,  # Will be injected by FastAPI Depends
-) -> User:
-    """Get current user from JWT token."""
-    # This is a placeholder - actual implementation will use FastAPI Depends
-    # The real implementation is in the endpoint using OAuth2PasswordBearer
-    pass
+def get_password_hash(password: str) -> str:
+    """Hash a password."""
+    import asyncio
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    return loop.run_until_complete(hash_handler.hash_password(password))
 
 
-async def get_user_from_token(db: AsyncSession, token: str) -> Optional[User]:
-    """Get user from JWT token."""
-    payload = decode_token(token)
-    if not payload:
-        return None
-    email: str = payload.get("sub")
-    if not email:
-        return None
-    result = await db.execute(select(User).where(User.email == email))
-    user = result.scalar_one_or_none()
-    if not user or user.status != UserStatus.ACTIVE:
-        return None
-    return user
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password against its hash."""
+    import asyncio
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    return loop.run_until_complete(hash_handler.verify_password(plain_password, hashed_password))
