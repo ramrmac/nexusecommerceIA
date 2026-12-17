@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "WebWorker"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "types": ["@cloudflare/workers-types", "vitest/globals"]
+  },
+  "include": [
+    "src/api/**/*",
+    "src/middleware/**/*",
+    "src/services/auth-service.ts",
+    "src/services/*-service.ts",
+    "src/db/**/*",
+    "src/integrations/**/*",
+    "src/types/**/*",
+    "src/utils/**/*",
+    "src/constants/**/*",
+    "src/app.ts",
+    "src/index.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["node_modules", "dist", "backend", "src/components", "src/features", "src/hooks", "src/layouts", "src/pages", "src/styles", "src/assets", "src/App.tsx", "src/main.tsx", "src/services/apiClient.ts", "src/services/dashboardService.ts", "src/services/mockData.ts"]
+}

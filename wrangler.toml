@@ -1,7 +1,7 @@
 name = "nexusecommerceia"
-main = "workers_entry.py"
+main = "src/index.ts"
 compatibility_date = "2026-12-16"
-compatibility_flags = ["python_workers", "global_navigator"]
+compatibility_flags = ["nodejs_compat"]
 
 # Frontend Assets (Workers Static Assets)
 [assets]
@@ -24,12 +24,22 @@ preview_id = "10e2c13940624328ac83b586b2fec6cc"
 [ai]
 binding = "AI"
 
-# Variables de entorno (no secretos)
+# Environment variables (no secrets)
 [vars]
 ENVIRONMENT = "production"
 DEBUG = "false"
 API_V1_PREFIX = "/api/v1"
 ACCESS_TOKEN_EXPIRE_MINUTES = "30"
-PEY_SANDBOX = "false"
-PEY_BASE_URL = "https://api.pey.mx"
-OLLAMA_DEFAULT_MODEL = "@cf/meta/llama-3-8b-instruct"
+PEY_SANDBOX = "true"
+PEY_BASE_URL = "https://api.sandbox.pey.mx"
+CORS_ORIGINS = "*"
+
+# Secrets (configure via: wrangler secret put SECRET_NAME)
+# JWT_SECRET
+# PEY_API_KEY
+# PEY_WEBHOOK_SECRET
+
+# [triggers] - Optional: custom domains
+# [[triggers]]
+# pattern = "nexusecommerceia.yourdomain.com/*"
+# zone_name = "yourdomain.com"

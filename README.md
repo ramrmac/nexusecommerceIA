@@ -1,3 +1,12 @@
+# nexuscommerceIA — Nexus Affiliate Commerce AI
+
+> [!warning] Estado del proyecto
+> Proyecto de hackatón dado por terminado el **2026-12-16** con implementación **parcial / no terminada**. Pendientes principales: validación Pey/CoDi con credenciales sandbox y webhook real, agentes IA completos, despliegue funcional y demo integral validada.
+>
+> Registro en la bóveda: `I:\CyberKosmos_Studios\PROYECTOS\nexuscommerceIA\nexuscommerceIA - Cierre hackatón.md`
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

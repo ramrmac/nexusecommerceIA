@@ -1,27 +1,41 @@
 {
   "name": "nexuscommerceia",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "worker:dev": "wrangler dev --port 8788",
+    "worker:build": "tsc && wrangler deploy --dry-run",
+    "worker:deploy": "npm run build && wrangler deploy",
+    "worker:deploy:staging": "npm run build && wrangler deploy --env staging",
+    "db:migrate": "wrangler d1 execute nexus-db --file=./migrations/0001_initial.sql",
+    "db:migrate:remote": "wrangler d1 execute nexus-db --remote --file=./migrations/0001_initial.sql",
+    "db:backup": "wrangler d1 backup create nexus-db",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "axios": "^1.22.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "hono": "^4.6.0",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.3",
+    "zod": "^3.23.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.2024000.0",
+    "@hono/zod-validator": "^0.4.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
@@ -35,6 +49,8 @@
     "postcss-import": "^17.0.1",
     "tailwindcss": "^3.4.19",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^2.1.0",
+    "wrangler": "^3.80.0"
   }
 }
